@@ -62,7 +62,8 @@ details { background: var(--card); border: 1px solid var(--line); border-radius:
 summary { cursor: pointer; font-weight: 600; } details[open] summary { margin-bottom: 8px; }
 li { margin: 6px 0; max-width: 46em; }
 #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--plane); padding: 7px 11px; border-radius: 8px; font-size: 14px; line-height: 1.35; opacity: 0; max-width: 240px; z-index: 5; }
-@media (max-width: 600px) { th, td { padding-right: 9px; } table { font-size: 14.5px; } th { font-size: 13px; } .lead { font-size: 18px; } }
+svg.phone { display: none; }
+@media (max-width: 600px) { svg.phone { display: block; } svg.wide:not(.phone) { display: none; } th, td { padding-right: 9px; } table { font-size: 14.5px; } th { font-size: 13px; } .lead { font-size: 18px; } }
 #tip b { display: block; }
 </style>
 </head>

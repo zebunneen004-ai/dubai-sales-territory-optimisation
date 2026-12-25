@@ -223,8 +223,12 @@ def settling_chart(settling: pd.DataFrame, plan: str) -> str:
 
 
 def tradeoff_chart(best: pd.DataFrame, simple: pd.DataFrame, stop: int) -> str:
-    """The gap left after each extra move, for the best plan and for the simple fix."""
-    width, height, left, right, top, bottom = 640, 300, 48, 92, 16, 44
+    """The gap left after each extra move. Drawn twice: the page shows the one that fits the screen."""
+    return _tradeoff(best, simple, stop, 640, 92, "wide") + _tradeoff(best, simple, stop, 360, 78, "wide phone")
+
+
+def _tradeoff(best: pd.DataFrame, simple: pd.DataFrame, stop: int, width: int, right: int, kind: str) -> str:
+    height, left, top, bottom = 300, 48, 16, 44
     ceiling = np.ceil(best["gap"].max() * 5) / 5
     most = int(best["moves_allowed"].max())
 
@@ -268,7 +272,7 @@ def tradeoff_chart(best: pd.DataFrame, simple: pd.DataFrame, stop: int) -> str:
         f'<text class="note" x="{x + 7:.1f}" y="{top + 10}">A sensible place to stop</text>'
     )
     return (
-        f'<svg class="chart wide" viewBox="0 0 {width} {height}" role="img" '
+        f'<svg class="chart {kind}" viewBox="0 0 {width} {height}" role="img" '
         f'aria-label="Gap left after each extra move">{grid}{mark}{lines}{dots}{names}{ticks}'
         f'<text class="tick" x="{(left + width - right) / 2}" y="{height - 6}">Areas moved</text></svg>'
     )

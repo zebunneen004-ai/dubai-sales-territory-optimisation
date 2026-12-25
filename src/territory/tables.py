@@ -130,7 +130,7 @@ def limit_rows(f: dict) -> list[list]:
 def hard_map_rows(f: dict) -> list[list]:
     """The harder small maps, added after a review."""
     return [
-        [m["map"], f"{m['limit']:.0%}", f"{m['plans']:,}", f"{m['exact']:.0%}", f"{m['sampled']:.0%}", f"{m['difference'] * 100:+.0f}"]
+        [m["map"], f"{m['limit']:.0%}", f"{m['plans']:,}", f"{m['exact']:.0%}", f"{m['sampled']:.0%}", f"{round(m['difference'] * 100):+d}".replace("+0", "0")]
         for m in f["checks"]["hard_maps_added_after_review"]
     ]
 

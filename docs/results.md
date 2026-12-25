@@ -26,7 +26,7 @@ The three small maps in the first line give every area the same work and use a 2
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 12 areas, 3 reps, seed 1 | 85% | 756 | 37% | 17% | -20 |
 | 12 areas, 3 reps, seed 2 | 85% | 816 | 4% | 4% | -1 |
-| 12 areas, 3 reps, seed 3 | 85% | 728 | 1% | 0% | -0 |
+| 12 areas, 3 reps, seed 3 | 85% | 728 | 1% | 0% | 0 |
 | 12 areas, 3 reps, seed 4 | 85% | 790 | 5% | 3% | -2 |
 | 16 areas, 4 reps, seed 1 | 85% | 18,473 | 15% | 7% | -9 |
 | 16 areas, 4 reps, seed 2 | 85% | 20,371 | 17% | 11% | -6 |
