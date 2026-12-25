@@ -4,12 +4,14 @@ Nothing here imports the project. It uses plain Python (and its own simple
 version of the ReCom sampling) and compares the answers with results/.
 
 Run it with:  python checks/check_dubai.py
+         or:  python checks/check_dubai.py --quick   (leaves out the long sampling check)
 """
 
 import csv
 import json
 import random
 import re
+import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -297,4 +299,5 @@ if __name__ == "__main__":
     check_raw_counts()
     check_ranking_values()
     check_fixes()
-    check_ranks()
+    if "--quick" not in sys.argv:
+        check_ranks()

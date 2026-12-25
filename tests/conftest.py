@@ -39,11 +39,13 @@ def write_clinics(path: Path, rows: list[dict]) -> Path:
     return path
 
 
-def write_communities(path: Path, squares: list[tuple[int, str, float, float]]) -> Path:
-    """Each community is a square, 0.01 degrees wide, given by its lower left corner."""
+def write_communities(
+    path: Path, squares: list[tuple[int, str, float, float]], width: float = 0.01
+) -> Path:
+    """Each community is a square given by its lower left corner. Width is in degrees."""
     marks = ""
     for code, name, west, south in squares:
-        east, north = west + 0.01, south + 0.01
+        east, north = west + width, south + width
         ring = " ".join(
             f"{x},{y},0.0"
             for x, y in [(west, south), (east, south), (east, north), (west, north), (west, south)]
