@@ -1,0 +1,57 @@
+clinic_type,size_group
+School clinic,occasional
+Nursery Clinic,occasional
+First Aid Unit,occasional
+Beauty Center Salon,occasional
+Telehealth Provider,occasional
+Telehealth Platform,occasional
+Telehealth,occasional
+Patient Transfer Service Center,occasional
+Community/Retail Pharmacy,small
+Ambulatory Pharmacy,small
+Hospital Pharmacy,small
+Compounding Pharmacy,small
+Drug store,small
+Clinic within Pharmacy,small
+Community (Out Patient ) Pharmacy,small
+Optical Center,small
+Clinical Support (1 Spec) Center – Optical,small
+Clinical Support (1 Spec) Center,small
+Clinical Support (1 Spec),small
+Clinical Support (1 Spec) Center – Dental Laboratory,small
+Dental Laboratory,small
+Traditional Complementary & Alternative Medicine (TCAM) Facilities (1 Spec),small
+"Traditional, Complementary & Alternative Medicine (TCAM) Facilities (1 Spec)",small
+Mobile Facility,small
+General Clinic,medium
+General Dental Clinic,medium
+Dental General Clinic,medium
+Specialty Clinic,medium
+Clinical Support (2 Specs or more) Center,medium
+Clinical Support (2 Specs),medium
+Clinical Support (3 Specs or more),medium
+Traditional Complementary & Alternative Medicine (TCAM) Facilities (2 Specs or more),medium
+Home Healthcare Center,medium
+Home Healthcare Agency,medium
+Medical Laboratory,medium
+Radio-Diagnostic Center,medium
+Medical Fitness Center,medium
+Cord Blood / Stem Cell Center,medium
+Convalescence House,medium
+Polyclinic (Multiple Specialties),polyclinic
+PolyClinic (3 specs or more),polyclinic
+PolyClinic (2spec),polyclinic
+Diagnostic Center (Multiple Specialties),polyclinic
+Day Surgery Center,specialist_centre
+Fertility Center,specialist_centre
+Renal Dialysis Centre,specialist_centre
+Oncology Centre,specialist_centre
+Blood Bank Center,specialist_centre
+General Hospital (<50),hospital_small
+Specialty Hospital (<50),hospital_small
+General Hospital (50- 100),hospital_medium
+Specialty Hospital (50 - 100),hospital_medium
+General Hospital (>100),hospital_large
+Specialty Hospital (>100),hospital_large
+Thalassemia Center,specialist_centre
+Special Need Center,medium

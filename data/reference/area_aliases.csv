@@ -1,0 +1,71 @@
+name_in_clinic_file,area_id,kind,reason
+Dubai Healthcare City,315,everyday name,125 of 130 usable coordinates fall in Umm Hurair Second
+Dubai Marina and Jumeira Beach,392,everyday name,75 of 84 usable coordinates fall in Marsa Dubai
+Jumeira Lakes Towers,393,everyday name,74 of 76 usable coordinates fall in Al Thanyah Fifth
+Palm  - Jumeira,381,everyday name,All usable coordinates fall in Nakhlat Jumeira
+PALM JUMEIRAH,381,everyday name,All usable coordinates fall in Nakhlat Jumeira
+Dubai Festival City,412,everyday name,20 of 23 usable coordinates fall in Al Kheeran
+AL QUSAIS FIRST,232,old name,Largest group of coordinates falls in Al Qusais (232). They are not in the industrial areas
+AL QUSAIS SECOND,233,old name,17 of 23 usable coordinates fall in Al Twar Fifth (233)
+AL QUSAIS THIRD,234,old name,2 of 3 usable coordinates fall in Al Twar Fourth (234)
+AL QOUZ SECOND,355,old name,Sits between Al Qouz First (354) and Third (358). Coordinates fall in or next to Ghadeer Al Tair
+AL MURQABAT,124,spelling,Same areaid (19) as Al Muraqqabat
+Al Mankhoul,317,spelling,Same areaid (23) as Mankhool
+JUMEIRAH FIRST,332,spelling,Same areaid (106) as Jumeira First
+JUMEIRAH SECOND,342,spelling,Same areaid (111) as Jumeira Second
+JUMEIRAH THIRD,352,spelling,Same areaid (115) as Jumeira Third
+UM SUQAIM FIRST,356,spelling,Same areaid (119) as Umm Suqeim First
+UM SUQAIM SECOND,362,spelling,Same areaid (123) as Umm Suqeim Second
+UM SUQAIM THIRD,366,spelling,Same areaid (127) as Umm Suqeim Third
+UM AL SHEIF,367,spelling,Same areaid (128) as Umm Al Sheif
+UM HURAIR FIRST,314,spelling,Same areaid (99) as Umm Hurair First
+UM HURAIR SECOND,315,spelling,Same areaid (100) as Umm Hurair Second
+UM RAMOOL,215,spelling,Umm Ramool
+AL SUQ AL KABEER,312,spelling,Same areaid (98) as Al Souq Al Kabeer
+AlSuk Alkabeer,312,spelling,Al Souq Al Kabeer
+AL SAFFA FIRST,353,spelling,Same areaid (116) as Al Safa First
+AL SAFFA SECOND,357,spelling,Same areaid (120) as Al Safa Second
+Barsha Suoth - 4,681,spelling,Al Barsha South Fourth
+AL Hebiah-1,674,spelling,Same areaid (218) as Al Hebiah First
+AL MAMZER,134,spelling,Al Mamzar
+Mamzer,134,spelling,Al Mamzar
+AL WARQA FIRST,421,spelling,Same areaid (144) as Al Warqa'a First
+AL WARQA SECOND,422,spelling,Al Warqa'a Second
+AL WARQA THIRD,423,spelling,Al Warqa'a Third
+AL WARQA FOURTH,424,spelling,Al Warqa'a Fourth
+NAD AL SHIBA FIRST,618,spelling,Nadd Al Shiba First
+NAD AL SHIBA SECOND,615,spelling,Nadd Al Shiba Second
+NAD AL SHIBA THIRD,616,spelling,Same areaid (166) as Nadd Al Shiba Third
+NAD AL SHIBA FOURTH,617,spelling,Nadd Al Shiba Fourth
+NAD AL HAMAR,416,spelling,Same areaid (143) as Nadd Al Hamar
+NAD SHAMMA,213,spelling,Nadd Shamma
+AL QOUZ INDUSTRIAL FIRST,364,spelling,Same areaid (125) as Al Qouz Ind. First
+AL QOUZ INDUSTRIAL SECOND,365,spelling,Al Qouz Ind. Second
+AL QOUZ INDUSTRIAL THIRD,368,spelling,Same areaid (129) as Al Qouz Ind. Third
+AL QOUZ INDUSTRIAL FOURTH,369,spelling,Al Qouz Ind. Fourth
+AL QUSAIS INDUSTRIAL FIRST,242,spelling,Al Qusais Ind. First
+AL QUSAIS INDUSTRIAL SECOND,243,spelling,Al Qusais Ind. Second
+AL QUSAIS INDUSTRIAL THIRD,246,spelling,Al Qusais Ind. Third
+AL QUSAIS INDUSTRIAL FIFTH,248,spelling,Al Qusais Ind. Fifth
+RAS AL KHOR INDUSTRIAL FIRST,612,spelling,Ras Al Khor Ind. First
+RAS AL KHOR INDUSTRIAL THIRD,614,spelling,Ras Al Khor Ind. Third
+MUHAISANAH FIRST,261,spelling,Muhaisnah First
+AL KHABEESI,128,spelling,Al Khabaisi
+AL KHAWANEEJ FIRST,281,spelling,Al Khwaneej First
+AL KHAWANEEJ SECOND,282,spelling,Al Khwaneej Second
+MADINAT DUBAI ALMELAHEYAH,321,spelling,Same areaid (101) as Madinat Dubai Al Melaheyah
+ZAABEEL FIRST,325,spelling,Zaa'beel First
+ZAABEEL SECOND,337,spelling,Same areaid (110) as Zaa'beel Second
+AL JAFLIYA,323,spelling,Al Jafiliya
+AL THANAYAH FOURTH,394,spelling,Al Thanyah Fourth
+AL YELAYISS 1,921,spelling,Al Yalayis 1
+AL YELAYISS 2,922,spelling,Al Yalayis 2
+AL LUSAILY,931,spelling,Al Lesaily
+REGA AL BUTEEN,125,spelling,Riggat Al Buteen
+Al Waheeda,132,spelling,Al Wuheida
+AL DHAGAYA,113,spelling,Al Daghaya
+WADI AL AMARDI,271,spelling,Wadi Alamardi
+AL AWEER FIRST,711,spelling,Al Awir First
+AL AWEER SECOND,721,spelling,Al Awir Second
+AL KHAIRAN,412,spelling,Al Kheeran
+AL KHAIRAN FIRST,415,spelling,Al Kheeran First

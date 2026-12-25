@@ -1,0 +1,9 @@
+size_group,main,equal,bigger_gap,reason
+occasional,0.5,1,0.25,"A nurse's room, a salon or an online service. Buys a few basics."
+small,1,1,1,"The unit everything else is compared with: a pharmacy, an optician or a one-specialty centre."
+medium,2,1,3,"A general, dental or two-specialty clinic, a laboratory or a home care provider. More than one kind of supply."
+polyclinic,4,1,8,"Several specialties and treatment rooms under one roof."
+specialist_centre,10,1,30,"Runs procedures every day (surgery, dialysis, fertility, cancer care), so it uses far more supplies than a polyclinic."
+hospital_small,30,1,100,"Under 50 beds. Inpatients and theatres."
+hospital_medium,60,1,250,"50 to 100 beds. About twice a small hospital."
+hospital_large,120,1,600,"Over 100 beds. About twice a medium hospital, the same doubling step."

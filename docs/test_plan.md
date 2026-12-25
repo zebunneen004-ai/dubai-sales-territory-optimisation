@@ -1,0 +1,64 @@
+# Test plan and pass marks
+
+Written on 25 December 2026, before any plan was ranked. Marks are not changed after the results are in.
+A miss is published as a miss. Git history shows when each part was written.
+
+## Stage 1: can we use the data?
+
+| Share of active clinics placed in an area | Decision |
+|---|---|
+| At least 90%, and no major district missing | Go |
+| 70% to 90% | Go, and publish what is missing |
+| Below 70% | Stop and use a backup source |
+
+This mark was **not set blind**. An earlier look at the files had already found about 91%, so passing it proves little.
+
+A "major district" here is a two-digit community group (for example 31x) holding at least 2% of placed clinics.
+
+## Stage 1: is the sampling sound?
+
+| Check | Pass |
+|---|---|
+| 12-area example against the exact 82% | Within 3 points |
+| Two more small made-up maps we can list in full | Within 3 points |
+| Four runs on Dubai, each from a different starting plan | All within 2 points |
+| Effective sample size of each run, for the ranking itself | At least 1,000 |
+| Same seed twice | Identical |
+| Every sampled plan | Connected and inside the workload limit |
+
+The four-run and sample-size checks apply to each of the three everyday plans with 6 reps, using the main potential weights and the gap measure.
+If the runs disagree we run longer. We do not pick the nicest run.
+
+"Less fair than X%" means X% of sampled plans have a strictly smaller gap. Ties are counted separately.
+
+**Known risk, written down first:** ReCom leans towards compact plans. The small-map check compares it with an even count of all plans, so a miss could be the method and not a bug.
+
+## Stage 1: do combinations of moves beat the simple fix?
+
+The simple fix repeats one step: make the single move that shrinks the gap most, and stop when no move helps.
+Ours checks every combination up to three moves, under the same rules.
+
+**Pass mark:** averaged over the three Dubai plans with 6 reps, and over 2 and 3 allowed moves, our gap is at least 10% smaller than the simple fix's gap.
+With one move allowed the two are the same by definition, so one move is left out of the average.
+
+Three plans is a small test. We also run it on 200 plans drawn from the sample as background. That does not count towards the pass mark.
+
+## Estimates, fixed before any ranking
+
+Weights for each clinic type are in `data/reference/weights.csv` with a reason for each. They are my assumptions, not facts.
+
+Other versions we will rank with, to see if the answer depends on the weights:
+
+1. every clinic weighted the same (a side check only, because clinic count is also the workload limit);
+2. a much bigger difference between small and large;
+3. hospitals over 100 beds left out;
+4. no clinic allowed more than 30, the weight of a small hospital;
+5. clinics with status `FAC_ACT_AEX` added.
+
+Population by community was suggested too, but we do not have that file.
+
+**What counts as "depends on the weights":** the rank of a plan moves by more than 10 points in any version other than number 1. If it does, the main result says so.
+
+## The workload limit
+
+Every territory must have a clinic count within 25% of the average. If any of the three everyday plans with 6 reps breaks that, the limit for everyone becomes the smallest multiple of 5% that all three meet. This is decided from clinic counts alone, before any ranking.
