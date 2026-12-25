@@ -1,0 +1,275 @@
+"""Recalculate the Dubai numbers with separately written code.
+
+Nothing here imports the project. It uses plain Python (and its own simple
+version of the ReCom sampling) and compares the answers with results/.
+
+Run it with:  python checks/check_dubai.py
+"""
+
+import csv
+import json
+import random
+import re
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WEIGHT_COLUMN = {"main": "main", "equal": "equal", "bigger_gap": "bigger_gap"}
+REPS, LIMIT, STEPS = 6, 0.85, 25_000
+
+
+def rows(path: str) -> list[dict]:
+    with open(ROOT / path, encoding="utf-8-sig", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def close(mine: float, theirs: float, allowed: float = 1e-4) -> bool:
+    return abs(mine - float(theirs)) <= allowed * max(1, abs(mine))
+
+
+def weights(version: str) -> dict[str, float]:
+    table = {}
+    for row in rows("data/reference/weights.csv"):
+        value = float(row[WEIGHT_COLUMN.get(version, "main")])
+        if version == "no_big_hospitals" and row["size_group"] == "hospital_large":
+            value = 0.0
+        if version == "capped":
+            value = min(value, 30.0)
+        table[row["size_group"]] = value
+    return table
+
+
+def city(version: str = "main") -> tuple[dict, dict, dict]:
+    """Points, clinics and neighbours for each area."""
+    areas = [int(row["area_id"]) for row in rows("data/study/areas.csv")]
+    points, clinics = dict.fromkeys(areas, 0.0), dict.fromkeys(areas, 0)
+    size = weights(version)
+    for row in rows("data/study/counts.csv"):
+        area, count = int(row["area_id"]), int(row["clinics"])
+        if area not in points:
+            continue
+        if row["status"] == "FAC_ACT":
+            clinics[area] += count
+        if row["status"] == "FAC_ACT" or version == "with_aex":
+            points[area] += count * size[row["size_group"]]
+    near = defaultdict(set)
+    for row in rows("data/study/links.csv"):
+        a, b = int(row["area_a"]), int(row["area_b"])
+        near[a].add(b)
+        near[b].add(a)
+    return points, clinics, near
+
+
+def plans() -> dict[str, dict[int, str]]:
+    found = defaultdict(dict)
+    for row in rows("data/study/plans.csv"):
+        found[row["plan_id"]][int(row["area_id"])] = row["rep_id"][-1]
+    return found
+
+
+def totals(plan: dict, values: dict) -> dict:
+    result = Counter()
+    for area, rep in plan.items():
+        result[rep] += values[area]
+    return result
+
+
+def gap(plan: dict, values: dict) -> float:
+    t = list(totals(plan, values).values())
+    return (max(t) - min(t)) / (sum(t) / len(t))
+
+
+def spread(plan: dict, values: dict) -> float:
+    t = list(totals(plan, values).values())
+    mean = sum(t) / len(t)
+    return (sum((v - mean) ** 2 for v in t) / len(t)) ** 0.5 / mean
+
+
+def one_piece(areas: set, near: dict) -> bool:
+    start = next(iter(areas))
+    seen, waiting = {start}, [start]
+    while waiting:
+        for other in near[waiting.pop()]:
+            if other in areas and other not in seen:
+                seen.add(other)
+                waiting.append(other)
+    return seen == areas
+
+
+def follows_rules(plan: dict, clinics: dict, near: dict, limit: float) -> bool:
+    groups = defaultdict(set)
+    for area, rep in plan.items():
+        groups[rep].add(area)
+    average = sum(clinics.values()) / len(groups)
+    return all(
+        one_piece(areas, near) and abs(sum(clinics[a] for a in areas) / average - 1) <= limit + 1e-9
+        for areas in groups.values()
+    )
+
+
+def check_raw_counts() -> None:
+    """Count placed clinics again from the raw file, by a simpler route."""
+    files = list((ROOT / "data/raw").glob("*.csv"))
+    if not files:
+        print("skipped  raw counts (the raw file is not here)")
+        return
+    active = {}
+    for row in rows(str(files[0].relative_to(ROOT))):
+        if row["status"] == "FAC_ACT":
+            active[row["id"]] = row
+
+    def key(name: str) -> str:
+        return " ".join(re.findall(r"[A-Z0-9]+", name.upper()))
+
+    kml = next((ROOT / "data/raw").glob("*.kml")).read_text(encoding="utf-8")
+    names = re.findall(r'<SimpleData name="CNAME_E">([^<]*)<', kml)
+    codes = re.findall(r'<SimpleData name="COMM_NUM">(\d+)<', kml)
+    lookup = {key(name.replace("&apos;", "'")): int(code) for name, code in zip(names, codes)}
+    for row in rows("data/reference/area_aliases.csv"):
+        lookup.setdefault(key(row["name_in_clinic_file"]), int(row["area_id"]))
+    by_name = Counter(lookup[key(r["areaenglish"])] for r in active.values() if key(r["areaenglish"]) in lookup)
+
+    report = json.loads((ROOT / "results/data_report.json").read_text(encoding="utf-8"))
+    how = report["placed_by"]
+    assert len(active) == report["active_clinics"] == 4632
+    named = sum(how[k] for k in ("exact name", "spelling", "everyday name", "old name"))
+    assert sum(by_name.values()) == named, (sum(by_name.values()), named)
+    _, clinics, _ = city()
+    assert sum(clinics.values()) == report["placed"]
+    extra = {a: clinics[a] - by_name[a] for a in clinics}
+    assert min(extra.values()) >= 0
+    assert sum(extra.values()) == how["coordinates"] + how["address line"]
+    print(f"matches  raw counts ({len(active)} active, {named} placed by name)")
+
+
+def check_ranking_values() -> None:
+    every, count = plans(), 0
+    ranking = rows("results/ranking.csv")
+    cities = {version: city(version) for version in {row["version"] for row in ranking}}
+    for row in ranking:
+        points, clinics, near = cities[row["version"]]
+        plan = every[f"{row['plan']}-{row['reps']}"]
+        mine = (gap if row["measure"] == "gap" else spread)(plan, points)
+        assert close(mine, row["value"]), row
+        fits = follows_rules(plan, clinics, near, float(row["limit"]))
+        assert fits == (row["breaks_limit"] == "False"), row
+        runs = [float(row[f"run_{seed}"]) for seed in (1, 2, 3, 4)]
+        assert close(sum(runs) / 4, row["less_fair_than"])
+        count += 1
+    print(f"matches  gap, spread and rules for {count} rows of ranking.csv")
+
+
+def check_fixes() -> None:
+    points, clinics, near = city()
+    every, table = plans(), rows("results/fixes.csv")
+    for row in table:
+        before = every[f"{row['plan']}-6"]
+        after = dict(before)
+        for move in filter(None, row["moves"].split("; ")):
+            area, rep = move.split(">")
+            after[int(area)] = "ABCDEF"[int(rep)]
+        moved = [area for area in before if before[area] != after[area]]
+        assert follows_rules(after, clinics, near, LIMIT), row
+        assert close(gap(after, points), row["gap"]) and close(spread(after, points), row["spread"])
+        assert len(moved) == int(row["areas_moved"])
+        assert sum(clinics[a] for a in moved) == int(row["clinics_moved"])
+        assert close(sum(points[a] for a in moved) / sum(points.values()), row["points_share_moved"])
+    print(f"matches  every rule and number for {len(table)} suggested fixes")
+
+
+def own_recom(seed: int) -> dict[str, float]:
+    """A separate, simple version of the sampling. Returns each plan's rank."""
+    dice = random.Random(1000 + seed)
+    points, clinics, near = city()
+    average = sum(clinics.values()) / REPS
+    low, high = average * (1 - LIMIT), average * (1 + LIMIT)
+    own = {name: gap(plans()[f"{name}-{REPS}"], points) for name in ("district", "nearest", "equal")}
+
+    def cut(areas: list, low_a: float, high_a: float, low_b: float, high_b: float):
+        """Draw random trees until one has a link that splits the work acceptably."""
+        everything = sum(clinics[a] for a in areas)
+        inside = set(areas)
+        links = [(a, b) for a in areas for b in near[a] if a < b and b in inside]
+        while True:
+            dice.shuffle(links)
+            leader = {a: a for a in areas}
+
+            def top(a):
+                while leader[a] != a:
+                    leader[a] = leader[leader[a]]
+                    a = leader[a]
+                return a
+
+            tree = defaultdict(list)
+            for a, b in links:
+                x, y = top(a), top(b)
+                if x != y:
+                    leader[x] = y
+                    tree[a].append(b)
+                    tree[b].append(a)
+            root = areas[0]
+            order, parent = [root], {root: None}
+            for a in order:
+                for b in tree[a]:
+                    if b != parent[a]:
+                        parent[b] = a
+                        order.append(b)
+            below = {a: clinics[a] for a in areas}
+            for a in reversed(order[1:]):
+                below[parent[a]] += below[a]
+            good = [
+                a
+                for a in order[1:]
+                if low_a <= below[a] <= high_a and low_b <= everything - below[a] <= high_b
+            ]
+            if good:
+                branch = {dice.choice(good)}
+                for a in order:
+                    if parent[a] in branch:
+                        branch.add(a)
+                return branch
+
+    # Starting plan: cut off one territory at a time.
+    label, left = {}, sorted(points)
+    for rep in range(REPS - 1):
+        rest = REPS - rep - 1
+        branch = cut(left, low, high, low * rest, high * rest)
+        label.update(dict.fromkeys(branch, rep))
+        left = [a for a in left if a not in branch]
+    label.update(dict.fromkeys(left, REPS - 1))
+
+    fairer = Counter()
+    for _ in range(STEPS):
+        pairs = sorted({tuple(sorted((label[a], label[b]))) for a in near for b in near[a] if label[a] != label[b]})
+        one, two = dice.choice(pairs)
+        merged = sorted(a for a in label if label[a] in (one, two))
+        branch = cut(merged, low, high, low, high)
+        for a in merged:
+            label[a] = one if a in branch else two
+        now = gap(label, points)
+        for name, value in own.items():
+            fairer[name] += now < value - 1e-9
+    return {name: fairer[name] / STEPS for name in own}
+
+
+def check_ranks() -> None:
+    with ProcessPoolExecutor() as pool:
+        runs = list(pool.map(own_recom, range(4)))
+    published = {
+        row["plan"]: float(row["less_fair_than"])
+        for row in rows("results/ranking.csv")
+        if (row["reps"], row["limit"], row["version"], row["measure"]) == ("6", "0.85", "main", "gap")
+    }
+    for name, theirs in published.items():
+        mine = sum(run[name] for run in runs) / len(runs)
+        print(f"         {name}: published {theirs:.1%}, separate sampling {mine:.1%}")
+        assert abs(mine - theirs) <= 0.02, name
+    print(f"matches  ranks within 2 points, using {4 * STEPS:,} plans from separate sampling code")
+
+
+if __name__ == "__main__":
+    check_raw_counts()
+    check_ranking_values()
+    check_fixes()
+    check_ranks()

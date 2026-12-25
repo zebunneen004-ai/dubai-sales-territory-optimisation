@@ -72,7 +72,7 @@ def distance_to_named_area(placed: pd.DataFrame, communities: gpd.GeoDataFrame) 
     Latitude is rounded to 0.01 degrees, so the true point is up to about 550 m
     north or south. A distance below 600 m therefore counts as agreement.
     """
-    named = placed[placed["good_point"] & ~placed["placed_by"].isin(["coordinates", UNPLACED])]
+    named = placed[placed["good_point"] & ~placed["placed_by"].isin(["coordinates", "address line", UNPLACED])]
     points = gpd.GeoSeries(
         gpd.points_from_xy(named["longitude"], named["latitude"]), index=named.index, crs=4326
     ).to_crs(communities.crs)

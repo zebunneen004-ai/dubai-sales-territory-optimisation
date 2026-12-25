@@ -19,6 +19,30 @@ from gerrychain.updaters import Tally
 WORK = "work"
 
 
+class PlanError(ValueError):
+    """The city cannot be split as asked. The message says why."""
+
+
+def check_city(graph: nx.Graph, work: Mapping[Hashable, float], reps: int, limit: float) -> None:
+    """Stop early, with a clear message, if no sensible plan can exist."""
+    if reps < 2:
+        raise PlanError("There must be at least two reps. With one rep there is nothing to compare.")
+    if len(graph) < reps:
+        raise PlanError(f"There are {reps} reps but only {len(graph)} areas.")
+    if not nx.is_connected(graph):
+        pieces = nx.number_connected_components(graph)
+        raise PlanError(f"The map is in {pieces} separate pieces. Add links to join them up.")
+    total = sum(work.values())
+    if total <= 0:
+        raise PlanError("There is no work anywhere, so territories cannot be compared.")
+    busiest = max(work, key=work.get)
+    if work[busiest] > total / reps * (1 + limit):
+        raise PlanError(
+            f"Area {busiest} alone has more work than one territory may hold. "
+            "Use fewer reps or a looser limit."
+        )
+
+
 @dataclass(frozen=True)
 class SampleRun:
     """Every plan from one run. Row = step, column = area, value = territory number."""
@@ -36,6 +60,7 @@ def sample_plans(
     limit is how far a territory's work may be from the average: 0.25 means 25% either side.
     Potential is never passed in, so the sampling cannot favour or avoid equal potential.
     """
+    check_city(graph, work, reps, limit)
     # GerryChain numbers areas 0, 1, 2 and so on inside, so we do the same.
     areas = sorted(graph)
     number = {area: column for column, area in enumerate(areas)}

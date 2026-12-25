@@ -34,3 +34,4 @@ Written before any of them was scored.
 |---|---|---|
 | 14 | The workload limit is 85% either side of the average, for everyone | The rule in the test plan decided this from clinic counts alone. With 6 reps, Nearest rep has a territory 83% above average and By city district one 75% above. Equal clinics is within 7%. **What it means:** the sampled plans may be quite uneven too, which makes a bad plan look better than it would against stricter plans. We also show 15%, 25% and 35% |
 | 15 | With 4 and 8 reps we keep the same 85% limit | One limit is easier to compare. Nearest rep with 8 reps breaks it (142% above average), so its rank is marked as not comparable |
+| 16 | The page leads with **By city district** as the company's current plan | It is the first plan on the list and the most common way to split a city. Chosen before any rank was seen, so it is not the most dramatic one picked afterwards. All three plans are shown |

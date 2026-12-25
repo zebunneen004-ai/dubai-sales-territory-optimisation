@@ -6,9 +6,10 @@ Run it with:  python -m territory.rank
 import json
 from concurrent.futures import ProcessPoolExecutor
 
-import networkx as nx
 import numpy as np
 import pandas as pd
+from scipy.sparse import coo_array
+from scipy.sparse.csgraph import connected_components
 
 from territory.estimate import MAIN, VERSIONS
 from territory.measures import gap, spread, territory_totals
@@ -60,13 +61,19 @@ def broken_plans(run: SampleRun, study: Study, reps: int, limit: float) -> int:
     average = work.sum() / reps
     outside = (np.abs(totals / average - 1) > limit + 1e-9).any(axis=1)
 
-    ends = [(run.areas.index(a), run.areas.index(b)) for a, b in study.graph.edges]
+    position = {area: column for column, area in enumerate(run.areas)}
+    ends = np.array([(position[a], position[b]) for a, b in study.graph.edges])
+    plans = np.unique(run.labels, axis=0)
     in_pieces = 0
-    for labels in np.unique(run.labels, axis=0):
-        same_rep = nx.Graph()
-        same_rep.add_nodes_from(range(len(labels)))
-        same_rep.add_edges_from((a, b) for a, b in ends if labels[a] == labels[b])
-        in_pieces += nx.number_connected_components(same_rep) != reps
+    for start in range(0, len(plans), 2000):  # many plans at once, side by side in one big network
+        batch = plans[start : start + 2000]
+        number, link = np.nonzero(batch[:, ends[:, 0]] == batch[:, ends[:, 1]])
+        first = number * batch.shape[1] + ends[link, 0]
+        second = number * batch.shape[1] + ends[link, 1]
+        network = coo_array((np.ones(len(first)), (first, second)), shape=(batch.size, batch.size))
+        _, piece = connected_components(network, directed=False)
+        pieces = [len(np.unique(row)) for row in piece.reshape(batch.shape)]
+        in_pieces += sum(count != reps for count in pieces)
     return int(outside.sum()) + in_pieces
 
 
