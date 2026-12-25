@@ -1,0 +1,9 @@
+size_group,label,visits_per_year,reason
+occasional,Occasional buyer,1,"One call a year is enough for a few basics."
+small,Small clinic or pharmacy,4,"Once a quarter."
+medium,General or dental clinic,6,"Every two months."
+polyclinic,Polyclinic,12,"Once a month, because several people order."
+specialist_centre,Specialist centre,12,"Once a month."
+hospital_small,Small hospital,24,"Twice a month across departments."
+hospital_medium,Medium hospital,36,"Three times a month."
+hospital_large,Large hospital,48,"About once a week."
