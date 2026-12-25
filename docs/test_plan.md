@@ -149,3 +149,24 @@ Three kinds times 10%, 20% and 30% gives nine settings. All three plans are judg
 | One type shrinks | Every clinic in one size group counts for half, for each group |
 
 The workload limit is not applied in the first two events, because the number of reps changes.
+
+---
+
+# Stage 4: planning tools
+
+Written on 25 December 2026, before any of the app was built.
+
+| Check | Pass |
+|---|---|
+| A new user gets from opening the app to a downloaded memo without help | An AI tester who has never seen the project, given only the address and the goal, does it with no hints. **This is not a real person.** A real one still has to try it |
+| Numbers on the ready example | Every one is identical to the Python results |
+| Opening the example, once the app is running | 3 seconds or less |
+| Moving an area by hand | 1 second or less |
+| Suggesting moves, including with locked areas | 15 seconds or less |
+| A quick rank for an uploaded list | 30 seconds or less on four cores, and labelled as rougher than the full one |
+| Suggested moves on 100 random plans with random locked areas | None breaks a rule |
+| 12 bad files: empty, wrong columns, missing values, repeats, Arabic text, unknown areas, one rep, not a CSV and so on | Each gets a clear message. None crashes or gives a silent wrong answer |
+| Downloads | The PDF is one page, the Excel numbers equal the app's, and loading the CSV back gives the same plan |
+| Privacy | While the app is used, the browser contacts nothing except this computer |
+
+Targets and headcount are plain sums, so they are checked against answers worked out by hand.
