@@ -111,3 +111,41 @@ Written on 25 December 2026, after stage 1 results and before any optimiser code
 - **Known risk:** when both gaps are tiny, a percentage makes a small difference look large. So we also publish the difference in points of gap.
 
 **Where a manager would stop,** decided now so the chart cannot be read to suit us: the first number of moves where the next move would remove less than 5% of today's gap.
+
+---
+
+# Stage 3: does it hold up?
+
+Written on 25 December 2026, before the full stage 2 results were in and before any stage 3 code was written.
+
+**Three plans, for each everyday plan with 6 reps:** today's plan, the stage 2 plan at its sensible stop, and a "safer" plan with the same number of moves.
+
+**How the safer plan is chosen.** Take every plan the quick search saw with that many moves or fewer that follows the rules. Try each one on 200 made-up versions of the truth for each error setting below. Keep the plan with the lowest bad-case gap, averaged over the nine settings.
+
+**Wrong estimates.** We multiply our estimates by random factors that average 1. "Wrong by 20%" means the factors have a standard deviation of 20%. Factors are never negative (log-normal).
+
+| Kind | Who shares one error |
+|---|---|
+| Separate | Nobody. Every clinic has its own |
+| By district | Every clinic in the same two-digit community group |
+| By type | Every clinic in the same size group |
+
+Three kinds times 10%, 20% and 30% gives nine settings. All three plans are judged on 1,000 new versions of the truth for each setting, none of them used to choose the safer plan.
+
+- **Typical result:** the middle gap (median).
+- **Bad case:** the gap that only 1 in 10 versions goes above (90th percentile).
+
+**Pass mark for the safer plan,** averaged over the nine settings and the three everyday plans: its bad-case gap is at least 10% smaller than the stage 2 plan's, and its typical gap is at most 5% larger. If it misses either, we recommend the simpler stage 2 plan.
+
+**My guess, written first:** it will miss. Both plans have the same moves to spend, and the errors push both around by similar amounts.
+
+**Events,** reported without a pass mark because there is no fair target to set:
+
+| Event | How it is played out |
+|---|---|
+| A rep leaves (6 cases) | Again and again, the rep with the least potential who touches a free area takes the largest one they touch |
+| A new rep joins | They start in the busiest area of the richest territory. Again and again we make the single move to the new rep that shrinks the gap most, keeping every territory in one piece |
+| A big hospital closes | One hospital over 100 beds disappears, in each area that has one |
+| One type shrinks | Every clinic in one size group counts for half, for each group |
+
+The workload limit is not applied in the first two events, because the number of reps changes.
