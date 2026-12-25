@@ -178,12 +178,18 @@ def check_fixes() -> None:
     print(f"matches  every rule and number for {len(table)} suggested fixes")
 
 
-def own_recom(seed: int) -> dict[str, float]:
-    """A separate, simple version of the sampling. Returns each plan's rank."""
+def own_recom(task: tuple[int, str, float]) -> dict[str, float]:
+    """A separate, simple version of the sampling. Returns each plan's rank.
+
+    A random tree often has several links that would split the work acceptably.
+    "last" cuts the one that joined the tree last, as GerryChain does.
+    "any" picks one at random, which is an equally sensible rule.
+    """
+    seed, which_link, limit = task
     dice = random.Random(1000 + seed)
     points, clinics, near = city()
     average = sum(clinics.values()) / REPS
-    low, high = average * (1 - LIMIT), average * (1 + LIMIT)
+    low, high = average * (1 - limit), average * (1 + limit)
     own = {name: gap(plans()[f"{name}-{REPS}"], points) for name in ("district", "nearest", "equal")}
 
     def cut(areas: list, low_a: float, high_a: float, low_b: float, high_b: float):
@@ -202,9 +208,11 @@ def own_recom(seed: int) -> dict[str, float]:
                 return a
 
             tree = defaultdict(list)
-            for a, b in links:
+            joined = {}
+            for turn, (a, b) in enumerate(links):
                 x, y = top(a), top(b)
                 if x != y:
+                    joined[a, b] = joined[b, a] = turn
                     leader[x] = y
                     tree[a].append(b)
                     tree[b].append(a)
@@ -224,7 +232,10 @@ def own_recom(seed: int) -> dict[str, float]:
                 if low_a <= below[a] <= high_a and low_b <= everything - below[a] <= high_b
             ]
             if good:
-                branch = {dice.choice(good)}
+                if which_link == "last":
+                    branch = {max(good, key=lambda a: joined[a, parent[a]])}
+                else:
+                    branch = {dice.choice(good)}
                 for a in order:
                     if parent[a] in branch:
                         branch.add(a)
@@ -254,18 +265,32 @@ def own_recom(seed: int) -> dict[str, float]:
 
 
 def check_ranks() -> None:
+    """Compare ranks at the main and the strict limit, and save how much the cutting rule matters."""
+    tasks = [
+        (seed, rule, limit) for limit in (LIMIT, 0.25) for rule in ("last", "any") for seed in range(4)
+    ]
     with ProcessPoolExecutor() as pool:
-        runs = list(pool.map(own_recom, range(4)))
-    published = {
-        row["plan"]: float(row["less_fair_than"])
-        for row in rows("results/ranking.csv")
-        if (row["reps"], row["limit"], row["version"], row["measure"]) == ("6", "0.85", "main", "gap")
-    }
-    for name, theirs in published.items():
-        mine = sum(run[name] for run in runs) / len(runs)
-        print(f"         {name}: published {theirs:.1%}, separate sampling {mine:.1%}")
-        assert abs(mine - theirs) <= 0.02, name
-    print(f"matches  ranks within 2 points, using {4 * STEPS:,} plans from separate sampling code")
+        runs = dict(zip(tasks, pool.map(own_recom, tasks)))
+    saved = []
+    for row in rows("results/ranking.csv"):
+        limit, name = float(row["limit"]), row["plan"]
+        if (row["reps"], row["version"], row["measure"]) != ("6", "main", "gap"):
+            continue
+        if limit not in (LIMIT, 0.25):
+            continue
+        theirs = float(row["less_fair_than"])
+        same, other = (
+            sum(runs[seed, rule, limit][name] for seed in range(4)) / 4 for rule in ("last", "any")
+        )
+        print(f"         {name}, limit {limit:.0%}: published {theirs:.1%}, separate code {same:.1%}, ", end="")
+        print(f"with the other cutting rule {other:.1%}")
+        assert abs(same - theirs) <= 0.02, name
+        saved.append(
+            {"plan": name, "limit": limit, "published": theirs, "separate_code": same, "other_rule": other}
+        )
+    text = json.dumps(saved, indent=2) + "\n"
+    (ROOT / "results/separate_sampling.json").write_text(text, encoding="utf-8")
+    print(f"matches  ranks within 2 points, using {4 * STEPS:,} plans per setting from separate code")
 
 
 if __name__ == "__main__":

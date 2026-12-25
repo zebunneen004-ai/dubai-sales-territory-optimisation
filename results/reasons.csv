@@ -1,0 +1,45 @@
+plan,allowed,reason
+district,1 moves,Umm Suqeim Second goes from Rep C to Rep B. It moves 16.9 points and 58 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,2 moves,Umm Suqeim Second goes from Rep C to Rep B. It moves 16.9 points and 58 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,2 moves,Al Barsha South Third goes from Rep C to Rep B. It moves 13.7 points and 38 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,3 moves,Umm Suqeim Second goes from Rep C to Rep B. It moves 16.9 points and 58 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,3 moves,Umm Suqeim Third goes from Rep C to Rep B. It moves 12.7 points and 39 clinics from the richest territory (267 points) to the poorest (114). It borders Rep B once the other moves are made.
+district,3 moves,Al Barsha South Third goes from Rep C to Rep B. It moves 13.7 points and 38 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,3 moves and 25 clinics,Al Mizhar Second goes from Rep F to Rep B. It moves 0.2 points and 3 clinics from the second richest (173 points) to the poorest (114). It borders both.
+district,3 moves and 25 clinics,Al Barsha South Second goes from Rep C to Rep B. It moves 12.0 points and 22 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,3 moves and 50 clinics,Al Qouz Ind. First goes from Rep C to Rep B. It moves 4.9 points and 21 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,3 moves and 50 clinics,Al Barsha South Second goes from Rep C to Rep B. It moves 12.0 points and 22 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,3 moves and 50 clinics,Al Hebiah Sixth goes from Rep C to Rep B. It moves 0.7 points and 4 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,3 moves and 100 clinics,Al Manara goes from Rep C to Rep B. It moves 10.9 points and 38 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,3 moves and 100 clinics,Al Barsha South Second goes from Rep C to Rep B. It moves 12.0 points and 22 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+district,3 moves and 100 clinics,Al Barsha South Third goes from Rep C to Rep B. It moves 13.7 points and 38 clinics from the richest territory (267 points) to the poorest (114). It borders both.
+nearest,1 moves,Al Raffa goes from Rep A to Rep D. It moves 13.7 points and 31 clinics from the richest territory (354 points) to the poorest (101). It borders both.
+nearest,2 moves,Al Garhoud goes from Rep A to Rep F. It moves 39.9 points and 78 clinics from the richest territory (354 points) to the third richest (136). It borders Rep F once the other moves are made.
+nearest,2 moves,Al Kheeran goes from Rep A to Rep F. It moves 3.8 points and 28 clinics from the richest territory (354 points) to the third richest (136). It borders both.
+nearest,3 moves,Umm Hurair Second goes from Rep A to Rep D. It moves 79.5 points and 192 clinics from the richest territory (354 points) to the poorest (101). It borders Rep D once the other moves are made.
+nearest,3 moves,Oud Metha goes from Rep A to Rep D. It moves 29.2 points and 61 clinics from the richest territory (354 points) to the poorest (101). It borders Rep D once the other moves are made.
+nearest,3 moves,Zaa'beel First goes from Rep A to Rep D. It moves 1.5 points and 8 clinics from the richest territory (354 points) to the poorest (101). It borders both.
+nearest,3 moves and 25 clinics,Al Jafiliya goes from Rep A to Rep D. It moves 1.1 points and 7 clinics from the richest territory (354 points) to the poorest (101). It borders both.
+nearest,3 moves and 25 clinics,Zaa'beel First goes from Rep A to Rep D. It moves 1.5 points and 8 clinics from the richest territory (354 points) to the poorest (101). It borders both.
+nearest,3 moves and 25 clinics,Nadd Al Shiba Second goes from Rep A to Rep E. It moves 1.1 points and 7 clinics from the richest territory (354 points) to the fourth richest (128). It borders both.
+nearest,3 moves and 50 clinics,Al Nahda First goes from Rep A to Rep F. It moves 18.2 points and 36 clinics from the richest territory (354 points) to the third richest (136). It borders Rep F once the other moves are made.
+nearest,3 moves and 50 clinics,Al Qusais Ind. Third goes from Rep A to Rep F. It moves 0.5 points and 3 clinics from the richest territory (354 points) to the third richest (136). It borders both.
+nearest,3 moves and 50 clinics,Zaa'beel First goes from Rep A to Rep D. It moves 1.5 points and 8 clinics from the richest territory (354 points) to the poorest (101). It borders both.
+nearest,3 moves and 100 clinics,Al Raffa goes from Rep A to Rep D. It moves 13.7 points and 31 clinics from the richest territory (354 points) to the poorest (101). It borders both.
+nearest,3 moves and 100 clinics,Oud Metha goes from Rep A to Rep D. It moves 29.2 points and 61 clinics from the richest territory (354 points) to the poorest (101). It borders Rep D once the other moves are made.
+nearest,3 moves and 100 clinics,Zaa'beel First goes from Rep A to Rep D. It moves 1.5 points and 8 clinics from the richest territory (354 points) to the poorest (101). It borders both.
+equal,1 moves,Al Muraqqabat goes from Rep A to Rep D. It moves 19.0 points and 94 clinics from the richest territory (232 points) to the fifth richest (150). It borders both.
+equal,2 moves,Al Muraqqabat goes from Rep A to Rep D. It moves 19.0 points and 94 clinics from the richest territory (232 points) to the fifth richest (150). It borders both.
+equal,2 moves,Al Nahda First goes from Rep A to Rep F. It moves 18.2 points and 36 clinics from the richest territory (232 points) to the third richest (168). It borders both.
+equal,3 moves,Al Muraqqabat goes from Rep A to Rep D. It moves 19.0 points and 94 clinics from the richest territory (232 points) to the fifth richest (150). It borders both.
+equal,3 moves,Al Nahda First goes from Rep A to Rep F. It moves 18.2 points and 36 clinics from the richest territory (232 points) to the third richest (168). It borders both.
+equal,3 moves,Al Barsha South Third goes from Rep B to Rep C. It moves 13.7 points and 38 clinics from the second richest (180 points) to the poorest (120). It borders both.
+equal,3 moves and 25 clinics,Al Baraha goes from Rep A to Rep D. It moves 10.0 points and 9 clinics from the richest territory (232 points) to the fifth richest (150). It borders both.
+equal,3 moves and 25 clinics,Al Khabaisi goes from Rep A to Rep F. It moves 2.9 points and 12 clinics from the richest territory (232 points) to the third richest (168). It borders both.
+equal,3 moves and 25 clinics,Al Hebiah Sixth goes from Rep B to Rep C. It moves 0.7 points and 4 clinics from the second richest (180 points) to the poorest (120). It borders both.
+equal,3 moves and 50 clinics,Al Baraha goes from Rep A to Rep D. It moves 10.0 points and 9 clinics from the richest territory (232 points) to the fifth richest (150). It borders both.
+equal,3 moves and 50 clinics,Al Nahda First goes from Rep A to Rep F. It moves 18.2 points and 36 clinics from the richest territory (232 points) to the third richest (168). It borders both.
+equal,3 moves and 50 clinics,Al Hebiah Sixth goes from Rep B to Rep C. It moves 0.7 points and 4 clinics from the second richest (180 points) to the poorest (120). It borders both.
+equal,3 moves and 100 clinics,Al Nahda First goes from Rep A to Rep F. It moves 18.2 points and 36 clinics from the richest territory (232 points) to the third richest (168). It borders both.
+equal,3 moves and 100 clinics,Al Barsha South Second goes from Rep B to Rep C. It moves 12.0 points and 22 clinics from the second richest (180 points) to the poorest (120). It borders both.
+equal,3 moves and 100 clinics,Al Barsha South Third goes from Rep B to Rep C. It moves 13.7 points and 38 clinics from the second richest (180 points) to the poorest (120). It borders both.

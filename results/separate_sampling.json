@@ -1,0 +1,44 @@
+[
+  {
+    "plan": "district",
+    "limit": 0.85,
+    "published": 0.01096,
+    "separate_code": 0.0115,
+    "other_rule": 0.01934
+  },
+  {
+    "plan": "nearest",
+    "limit": 0.85,
+    "published": 0.356655,
+    "separate_code": 0.35569,
+    "other_rule": 0.42692
+  },
+  {
+    "plan": "equal",
+    "limit": 0.85,
+    "published": 0.00203,
+    "separate_code": 0.0019299999999999999,
+    "other_rule": 0.0037
+  },
+  {
+    "plan": "district",
+    "limit": 0.25,
+    "published": 0.957925,
+    "separate_code": 0.96132,
+    "other_rule": 0.95398
+  },
+  {
+    "plan": "nearest",
+    "limit": 0.25,
+    "published": 1.0,
+    "separate_code": 1.0,
+    "other_rule": 1.0
+  },
+  {
+    "plan": "equal",
+    "limit": 0.25,
+    "published": 0.60597,
+    "separate_code": 0.6041300000000001,
+    "other_rule": 0.6078399999999999
+  }
+]

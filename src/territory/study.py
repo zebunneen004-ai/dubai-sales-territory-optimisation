@@ -47,8 +47,8 @@ class Study:
 
 
 def nice_name(name: str) -> str:
-    """AL BARSHA FIRST -> Al Barsha First."""
-    return " ".join(word.capitalize() for word in name.split())
+    """AL QOUZ IND.FIRST -> Al Qouz Ind. First."""
+    return " ".join(word.capitalize() for word in name.replace(".", ". ").split())
 
 
 def export_study() -> None:

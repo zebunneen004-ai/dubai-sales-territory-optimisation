@@ -23,6 +23,7 @@ from territory.study import Study, load_study
 
 REPS = 6
 MOST_MOVES = 3
+STRICT_LIMIT = 0.25  # the limit we would have liked, shown beside the main one
 CLINIC_LIMITS = (25, 50, 100)
 BACKGROUND_PLANS = 200
 PASS_MARK = 0.10
@@ -44,27 +45,33 @@ def explain(study: Study, plan: dict[int, int], fix: Fix) -> list[str]:
     places = {order[-1]: "the richest territory", order[0]: "the poorest"}
     ranks = ("second", "third", "fourth", "fifth", "sixth", "seventh", "eighth")
     for position, rep in enumerate(reversed(order[1:-1])):
-        places[rep] = f"{ranks[position]} richest"
+        places[rep] = f"the {ranks[position]} richest"
     sentences = []
     for area, rep in fix.change:
         old = plan[area]
         clinics = study.clinics[area]
+        touches_now = any(plan[other] == rep for other in study.graph[area])
+        border = (
+            "It borders both."
+            if touches_now
+            else f"It borders {rep_name(rep)} once the other moves are made."
+        )
         sentences.append(
             f"{study.names[area]} goes from {rep_name(old)} to {rep_name(rep)}. "
             f"It moves {points[area]:.1f} points and {clinics} clinic{'' if clinics == 1 else 's'} "
             f"from {places[old]} ({totals[old]:.0f} points) to {places[rep]} ({totals[rep]:.0f}). "
-            f"It borders both."
+            f"{border}"
         )
     return sentences
 
 
-@lru_cache(maxsize=1)
-def sampled_gaps() -> np.ndarray:
-    """Gaps of all sampled plans in the main setting."""
+@lru_cache
+def sampled_gaps(limit: float = MAIN_LIMIT) -> np.ndarray:
+    """Gaps of all sampled plans with 6 reps at one workload limit."""
     points = load_study().points()
     found = []
     for seed in SEEDS:
-        run = load_run(REPS, MAIN_LIMIT, seed)
+        run = load_run(REPS, limit, seed)
         values = np.array([points[area] for area in run.areas])
         found.append(gaps(totals_by_plan(run.labels, values, REPS)))
     return np.concatenate(found)
@@ -78,6 +85,7 @@ def _fix_row(plan_name: str, kind: str, limit: str, study: Study, fix: Fix) -> d
         "gap": fix.gap,
         "spread": spread(territory_totals(fix.plan, study.points()).values()),
         "less_fair_than": share_fairer(sampled_gaps(), fix.gap),
+        "less_fair_than_strict": share_fairer(sampled_gaps(STRICT_LIMIT), fix.gap),
         "areas_moved": areas_moved(study.plans[f"{plan_name}-{REPS}"], fix.plan),
         "clinics_moved": int(fix.clinics_moved),
         "points_share_moved": fix.points_moved / 1000,

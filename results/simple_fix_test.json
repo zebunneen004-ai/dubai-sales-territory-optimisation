@@ -1,0 +1,56 @@
+{
+  "pass_mark": 0.1,
+  "average_improvement": 0.06588522077940484,
+  "passed": false,
+  "per_plan": {
+    "district": {
+      "2 moves": 0.0,
+      "3 moves": 0.0
+    },
+    "nearest": {
+      "2 moves": 0.06685752778713372,
+      "3 moves": 0.3284537968892953
+    },
+    "equal": {
+      "2 moves": 0.0,
+      "3 moves": 0.0
+    }
+  },
+  "dubai": {
+    "2 moves": {
+      "average": 0.02228584259571124,
+      "median": 0.0,
+      "ours_wins": 0.3333333333333333
+    },
+    "3 moves": {
+      "average": 0.10948459896309844,
+      "median": 0.0,
+      "ours_wins": 0.3333333333333333
+    }
+  },
+  "background_200_sampled_plans": {
+    "2 moves": {
+      "average": 0.021944770273966765,
+      "median": 0.0,
+      "ours_wins": 0.315
+    },
+    "3 moves": {
+      "average": 0.04768316242476983,
+      "median": 0.014962393938517171,
+      "ours_wins": 0.58
+    }
+  },
+  "background_2000_random_12_area_maps": {
+    "2 moves": {
+      "average": 0.14483113275613277,
+      "median": 0.0,
+      "ours_wins": 0.3225
+    },
+    "3 moves": {
+      "average": 0.3143346617434853,
+      "median": 0.2857142857142857,
+      "ours_wins": 0.5825
+    }
+  },
+  "slowest_search_seconds": 1.6
+}
