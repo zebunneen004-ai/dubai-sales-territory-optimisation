@@ -1,7 +1,7 @@
 -- The gap for every plan: richest territory minus poorest, divided by the average.
 WITH area_weight AS (
     SELECT area_id, SUM(size_weight) AS weight
-    FROM clinics
+    FROM active_clinics
     WHERE area_id IS NOT NULL
     GROUP BY area_id
 ),

@@ -4,7 +4,7 @@
 WITH area_weight AS (
     SELECT s.plan_id, s.rep_id, s.area_id, COALESCE(SUM(c.size_weight), 0) AS weight
     FROM assignments AS s
-    LEFT JOIN clinics AS c ON c.area_id = s.area_id
+    LEFT JOIN active_clinics AS c ON c.area_id = s.area_id
     GROUP BY s.plan_id, s.rep_id, s.area_id
 )
 SELECT

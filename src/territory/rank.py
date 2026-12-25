@@ -1,0 +1,172 @@
+"""Rank the everyday plans against the sampled ones, and check the sampling is sound.
+
+Run it with:  python -m territory.rank
+"""
+
+import json
+from concurrent.futures import ProcessPoolExecutor
+
+import networkx as nx
+import numpy as np
+import pandas as pd
+
+from territory.estimate import MAIN, VERSIONS
+from territory.measures import gap, spread, territory_totals
+from territory.paths import BUILT, RESULTS
+from territory.plans import furthest_from_average
+from territory.sample import (
+    SampleRun,
+    effective_sample_size,
+    gaps,
+    margin_of_error,
+    sample_plans,
+    share_fairer,
+    spreads,
+    totals_by_plan,
+)
+from territory.small_maps import SMALL_MAPS, check_small_map
+from territory.study import Study, load_study
+
+MAIN_LIMIT = 0.85
+STEPS = 50_000
+SEEDS = (1, 2, 3, 4)
+SETTINGS = [(6, MAIN_LIMIT), (6, 0.15), (6, 0.25), (6, 0.35), (4, MAIN_LIMIT), (8, MAIN_LIMIT)]
+SAMPLES = BUILT / "samples"
+
+
+def sample_file(reps: int, limit: float, seed: int):
+    return SAMPLES / f"reps{reps}_limit{round(limit * 100)}_seed{seed}.npz"
+
+
+def _run_and_save(task: tuple[int, float, int]) -> None:
+    reps, limit, seed = task
+    study = load_study()
+    run = sample_plans(study.graph, study.clinics, reps, limit, STEPS, seed)
+    np.savez_compressed(sample_file(*task), labels=run.labels, areas=np.array(run.areas))
+
+
+def load_run(reps: int, limit: float, seed: int) -> SampleRun:
+    saved = np.load(sample_file(reps, limit, seed))
+    return SampleRun([int(area) for area in saved["areas"]], saved["labels"], seed)
+
+
+def broken_plans(run: SampleRun, study: Study, reps: int, limit: float) -> int:
+    """How many sampled plans break a rule. Must be 0.
+
+    A plan with all territories in one piece has exactly as many pieces as reps.
+    """
+    work = np.array([study.clinics[area] for area in run.areas])
+    totals = totals_by_plan(run.labels, work, reps)
+    average = work.sum() / reps
+    outside = (np.abs(totals / average - 1) > limit + 1e-9).any(axis=1)
+
+    ends = [(run.areas.index(a), run.areas.index(b)) for a, b in study.graph.edges]
+    in_pieces = 0
+    for labels in np.unique(run.labels, axis=0):
+        same_rep = nx.Graph()
+        same_rep.add_nodes_from(range(len(labels)))
+        same_rep.add_edges_from((a, b) for a, b in ends if labels[a] == labels[b])
+        in_pieces += nx.number_connected_components(same_rep) != reps
+    return int(outside.sum()) + in_pieces
+
+
+def rank_setting(study: Study, reps: int, limit: float) -> tuple[list[dict], list[dict]]:
+    """Rank all three plans in one setting, with every version of potential and both measures."""
+    runs = [load_run(reps, limit, seed) for seed in SEEDS]
+    rows, settling = [], []
+    for version in VERSIONS:
+        points = study.points(version)
+        values = np.array([points[area] for area in runs[0].areas])
+        totals = [totals_by_plan(run.labels, values, reps) for run in runs]
+        for measure, of_sample, of_plan in (("gap", gaps, gap), ("spread", spreads, spread)):
+            sampled = [of_sample(t) for t in totals]
+            for plan_name in ("district", "nearest", "equal"):
+                plan = study.plans[f"{plan_name}-{reps}"]
+                own = of_plan(territory_totals(plan, points).values())
+                shares = [share_fairer(s, own) for s in sampled]
+                sizes = [effective_sample_size(s < own - 1e-9) for s in sampled]
+                rows.append(
+                    {
+                        "reps": reps,
+                        "limit": limit,
+                        "version": version,
+                        "measure": measure,
+                        "plan": plan_name,
+                        "value": own,
+                        "sample_median": float(np.median(np.concatenate(sampled))),
+                        "less_fair_than": float(np.mean(shares)),
+                        "margin": margin_of_error(shares, sizes),
+                        **{f"run_{seed}": share for seed, share in zip(SEEDS, shares)},
+                        "run_range": max(shares) - min(shares),
+                        "smallest_ess": float(np.nanmin(sizes)) if not all(np.isnan(sizes)) else None,
+                        "breaks_limit": furthest_from_average(plan, study.clinics) > limit,
+                    }
+                )
+                if (reps, limit, version, measure) == (6, MAIN_LIMIT, MAIN, "gap"):
+                    steps = np.unique(np.geomspace(100, STEPS, 60).astype(int))
+                    for seed, series in zip(SEEDS, sampled):
+                        running = np.cumsum(series < own - 1e-9) / np.arange(1, STEPS + 1)
+                        settling += [
+                            {"plan": plan_name, "seed": seed, "plans": int(n), "rank": running[n - 1]}
+                            for n in steps
+                        ]
+    return rows, settling
+
+
+def _check_run(task: tuple[int, float, int]) -> int:
+    reps, limit, seed = task
+    return broken_plans(load_run(reps, limit, seed), load_study(), reps, limit)
+
+
+def _check_map(name: str) -> dict:
+    return check_small_map(name, SEEDS, STEPS)
+
+
+def _same_seed_twice(_: int) -> bool:
+    study = load_study()
+    again = sample_plans(study.graph, study.clinics, 6, MAIN_LIMIT, STEPS, SEEDS[0])
+    return bool((again.labels == load_run(6, MAIN_LIMIT, SEEDS[0]).labels).all())
+
+
+def main() -> None:
+    SAMPLES.mkdir(parents=True, exist_ok=True)
+    RESULTS.mkdir(exist_ok=True)
+    study = load_study()
+    tasks = [(reps, limit, seed) for reps, limit in SETTINGS for seed in SEEDS]
+    with ProcessPoolExecutor() as pool:
+        list(pool.map(_run_and_save, tasks))
+        broken = list(pool.map(_check_run, tasks))
+        small_maps = list(pool.map(_check_map, SMALL_MAPS))
+        repeatable = next(pool.map(_same_seed_twice, [0]))
+
+    rows, settling = [], []
+    for reps, limit in SETTINGS:
+        new_rows, new_settling = rank_setting(study, reps, limit)
+        rows += new_rows
+        settling += new_settling
+    ranking = pd.DataFrame(rows)
+    ranking.to_csv(RESULTS / "ranking.csv", index=False, float_format="%.6g", lineterminator="\n")
+    pd.DataFrame(settling).to_csv(
+        RESULTS / "settling.csv", index=False, float_format="%.6g", lineterminator="\n"
+    )
+
+    head = ranking.query("reps == 6 and limit == @MAIN_LIMIT and version == 'main' and measure == 'gap'")
+    checks = {
+        "small_maps": small_maps,
+        "small_maps_pass": [bool(abs(m["difference"]) <= 0.03) for m in small_maps],
+        "largest_difference_between_runs": float(head["run_range"].max()),
+        "runs_agree_pass": bool(head["run_range"].max() <= 0.02),
+        "smallest_effective_sample_size": float(head["smallest_ess"].min()),
+        "effective_sample_size_pass": bool(head["smallest_ess"].min() >= 1000),
+        "same_seed_same_result_pass": repeatable,
+        "plans_checked": len(tasks) * STEPS,
+        "plans_breaking_a_rule": sum(broken),
+        "no_broken_plans_pass": sum(broken) == 0,
+    }
+    (RESULTS / "sampling_checks.json").write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(checks, indent=2))
+    print(head[["plan", "value", "less_fair_than", "margin", "run_range", "smallest_ess"]].to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()

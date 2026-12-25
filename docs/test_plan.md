@@ -62,3 +62,19 @@ Population by community was suggested too, but we do not have that file.
 ## The workload limit
 
 Every territory must have a clinic count within 25% of the average. If any of the three everyday plans with 6 reps breaks that, the limit for everyone becomes the smallest multiple of 5% that all three meet. This is decided from clinic counts alone, before any ranking.
+
+## Exact run settings, fixed before the final run
+
+- Dubai: 4 runs of 50,000 plans each, seeds 1, 2, 3 and 4. Each run draws its own random starting plan from its seed. All plans count, including the first ones.
+- The headline is the average of the four runs. Its margin of error uses the effective sample size.
+- Settings: 6 reps at the 85% limit (main), 6 reps at 15%, 25% and 35%, and 4 and 8 reps at 85%.
+- An everyday plan that breaks the limit of a setting is still shown there, marked "breaks this limit". That rank only says how it compares with stricter plans.
+- Small maps: the same recipe, 4 runs of 50,000, averaged, against a full list of every plan.
+
+| Small map | Grid | Reps | Areas per rep | Values | Company plan |
+|---|---|---|---|---|---|
+| 1 | 3 rows of 4 | 3 | 3 to 5 | the 12-area example | rows |
+| 2 | 4 rows of 4 | 4 | 3 to 5 | whole numbers 1 to 9, seed 2 | rows |
+| 3 | 3 rows of 5 | 3 | 4 to 6 | whole numbers 1 to 9, seed 3 | rows |
+
+One short trial had already been seen when this was written: 5,000 plans on map 1 gave 79% against the exact 82%.

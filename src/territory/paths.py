@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw"
 REFERENCE = ROOT / "data" / "reference"
 BUILT = ROOT / "data" / "built"  # not in git
+STUDY = ROOT / "data" / "study"  # counts per community, safe to keep in git
 RESULTS = ROOT / "results"
 SQL = ROOT / "sql"
 DATABASE = BUILT / "territory.duckdb"

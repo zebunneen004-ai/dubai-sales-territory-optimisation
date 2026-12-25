@@ -11,7 +11,15 @@ import networkx as nx
 import pandas as pd
 
 from territory.estimate import MAIN, add_size_group, read_weights
-from territory.load import DUBAI_BOX, LOCAL_METRES, only_file, read_clinics, read_communities
+from territory.load import (
+    ACTIVE,
+    ACTIVE_AEX,
+    DUBAI_BOX,
+    LOCAL_METRES,
+    only_file,
+    read_clinics,
+    read_communities,
+)
 from territory.neighbours import areas_to_keep, neighbour_map, read_road_links
 from territory.paths import DATABASE, RAW, REFERENCE, SQL
 from territory.place import place_clinics, read_aliases
@@ -53,6 +61,7 @@ def _clinics_table(clinics: pd.DataFrame) -> pd.DataFrame:
     table = pd.DataFrame(
         {
             "clinic_id": clinics["clinic_id"],
+            "status": clinics["status"],
             "area_id": clinics["area_id"],
             "category": clinics["clinic_type"],
             "size_group": clinics["size_group"],
@@ -86,12 +95,12 @@ def build_database(raw: Path = RAW, target: Path = DATABASE) -> Path:
     """Rebuild everything from the two raw files."""
     communities = read_communities(only_file(raw, "*.kml"))
     area_ids = set(communities["area_id"])
-    clinics = read_clinics(only_file(raw, "*.csv"))
+    clinics = read_clinics(only_file(raw, "*.csv"), (ACTIVE, ACTIVE_AEX))
     clinics = place_clinics(clinics, communities, read_aliases(REFERENCE / "area_aliases.csv", area_ids))
     clinics = add_size_group(clinics)
 
     full_map = neighbour_map(communities, read_road_links(REFERENCE / "road_links.csv", area_ids))
-    counts = clinics["area_id"].value_counts()
+    counts = clinics.loc[clinics["status"] == ACTIVE, "area_id"].value_counts()
     kept, joining = areas_to_keep(full_map, set(counts.index.astype(int)))
     study_map = full_map.subgraph(sorted(kept)).copy()
     reps, assignments = _plan_tables(study_map, {a: int(counts.get(a, 0)) for a in study_map})

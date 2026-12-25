@@ -23,9 +23,9 @@ SELECT 'duplicate clinic IDs', COUNT(*) - COUNT(DISTINCT clinic_id) FROM clinics
 
 UNION ALL
 SELECT 'clinics in an area outside the study', COUNT(*)
-FROM clinics AS c
+FROM active_clinics AS c
 JOIN areas AS a ON a.area_id = c.area_id
 WHERE NOT a.in_study
 
 UNION ALL
-SELECT 'clinics with no area', COUNT(*) FROM clinics WHERE area_id IS NULL;
+SELECT 'clinics with no area', COUNT(*) FROM active_clinics WHERE area_id IS NULL;

@@ -5,9 +5,9 @@ SELECT
     a.name,
     COUNT(c.clinic_id) AS clinics,
     COALESCE(SUM(c.size_weight), 0) * 1000
-        / (SELECT SUM(size_weight) FROM clinics WHERE area_id IS NOT NULL) AS potential
+        / (SELECT SUM(size_weight) FROM active_clinics WHERE area_id IS NOT NULL) AS potential
 FROM areas AS a
-LEFT JOIN clinics AS c ON c.area_id = a.area_id
+LEFT JOIN active_clinics AS c ON c.area_id = a.area_id
 WHERE a.in_study
 GROUP BY a.area_id, a.name
 ORDER BY potential DESC, a.area_id;

@@ -21,8 +21,10 @@ CREATE TABLE area_links (
 );
 
 -- One row per licensed clinic. area_id is empty if we could not place it.
+-- The main result uses status FAC_ACT only. FAC_ACT_AEX is a side check.
 CREATE TABLE clinics (
     clinic_id    VARCHAR PRIMARY KEY,
+    status       VARCHAR NOT NULL,
     area_id      INTEGER REFERENCES areas (area_id),
     category     VARCHAR NOT NULL,
     size_group   VARCHAR NOT NULL,
@@ -47,3 +49,7 @@ CREATE TABLE assignments (
     area_id  INTEGER NOT NULL REFERENCES areas (area_id),
     rep_id   VARCHAR NOT NULL REFERENCES reps (rep_id)
 );
+
+-- What almost every query needs: active clinics only.
+CREATE VIEW active_clinics AS
+SELECT * FROM clinics WHERE status = 'FAC_ACT';

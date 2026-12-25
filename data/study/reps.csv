@@ -1,0 +1,19 @@
+rep_id,label,team_size,home_area_id
+4-A,Rep A,4,315
+4-B,Rep B,4,373
+4-C,Rep C,4,393
+4-D,Rep D,4,332
+6-A,Rep A,6,315
+6-B,Rep B,6,373
+6-C,Rep C,6,393
+6-D,Rep D,6,332
+6-E,Rep E,6,346
+6-F,Rep F,6,251
+8-A,Rep A,8,315
+8-B,Rep B,8,373
+8-C,Rep C,8,393
+8-D,Rep D,8,332
+8-E,Rep E,8,346
+8-F,Rep F,8,251
+8-G,Rep G,8,621
+8-H,Rep H,8,356
