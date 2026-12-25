@@ -15,7 +15,7 @@ from scipy.sparse.csgraph import connected_components
 
 from territory.estimate import MAIN, VERSIONS
 from territory.measures import gap, spread, territory_totals
-from territory.paths import BUILT, RESULTS
+from territory.paths import BUILT, RESULTS, STUDY
 from territory.plans import furthest_from_average
 from territory.sample import (
     SampleRun,
@@ -30,11 +30,12 @@ from territory.sample import (
 from territory.small_maps import HARD_MAPS, SMALL_MAPS, check_hard_map, check_small_map
 from territory.study import Study, load_study
 
-MAIN_LIMIT = 0.85
+MAIN_LIMIT, STRICT_LIMIT = 0.85, 0.25
 STEPS = 50_000
 SEEDS = (1, 2, 3, 4)
 SETTINGS = [(6, MAIN_LIMIT), (6, 0.15), (6, 0.25), (6, 0.35), (4, MAIN_LIMIT), (8, MAIN_LIMIT)]
 SAMPLES = BUILT / "samples"
+SAVED_GAPS = STUDY / "sampled_gaps.npz"
 
 
 def sample_file(reps: int, limit: float, seed: int):
@@ -151,6 +152,24 @@ def _uneven_share(_: int) -> float:
     return float(np.mean(shares))
 
 
+def save_gaps_for_app() -> None:
+    """The gaps behind the two headline ranks, small enough for git. The app needs nothing else."""
+    study = load_study()
+    kept = {}
+    for limit in (MAIN_LIMIT, STRICT_LIMIT):
+        runs = [load_run(6, limit, seed) for seed in SEEDS]
+        values = np.array([study.points()[area] for area in runs[0].areas])
+        found = np.concatenate([gaps(totals_by_plan(run.labels, values, 6)) for run in runs])
+        name = f"limit{round(limit * 100)}"
+        kept[f"{name}_gap"], kept[f"{name}_plans"] = np.unique(found.round(10), return_counts=True)
+    np.savez_compressed(SAVED_GAPS, **kept)
+
+
+def load_saved_gaps(limit: float) -> np.ndarray:
+    saved, name = np.load(SAVED_GAPS), f"limit{round(limit * 100)}"
+    return np.repeat(saved[f"{name}_gap"], saved[f"{name}_plans"])
+
+
 def _same_seed_twice(_: int) -> bool:
     study = load_study()
     again = sample_plans(study.graph, study.clinics, 6, MAIN_LIMIT, STEPS, SEEDS[0])
@@ -174,6 +193,7 @@ def main(reuse: bool = False) -> None:
         small_maps, hard_maps = list(small_maps), list(hard_maps)
         repeatable, uneven = next(repeatable), next(uneven)
 
+    save_gaps_for_app()
     ranking = pd.DataFrame([row for rows, _ in ranked for row in rows])
     settling = [row for _, rows in ranked for row in rows]
     ranking.to_csv(RESULTS / "ranking.csv", index=False, float_format="%.6g", lineterminator="\n")

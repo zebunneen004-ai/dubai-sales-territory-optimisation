@@ -11,12 +11,15 @@ Cases = list[tuple[str, float]]
 
 
 def hand_over(graph: nx.Graph, points: dict, plan: dict[int, int], leaver: int) -> dict[int, int]:
-    """Share out a leaver's areas. The poorest rep who touches a free area takes the largest one."""
+    """Share out a leaver's areas. The poorest rep who touches a free area takes the largest one.
+
+    Totals are rounded so that a tie is settled by rep order, not by the last digit of a float.
+    """
     after = {area: rep for area, rep in plan.items() if rep != leaver}
     totals = territory_totals(after, points)
     free = set(plan) - set(after)
     while free:
-        for rep in sorted(totals, key=lambda r: (totals[r], r)):
+        for rep in sorted(totals, key=lambda r: (round(totals[r], 6), r)):
             touching = {area for area in free if any(after.get(n) == rep for n in graph[area])}
             if touching:
                 area = max(sorted(touching), key=lambda a: points[a])
@@ -50,7 +53,7 @@ def make_room(graph: nx.Graph, points: dict, clinics: dict, plan: dict[int, int]
     while True:
         now = gap(territory_totals(after, points).values())
         options = [
-            (gap(territory_totals({**after, area: newcomer}, points).values()), area)
+            (round(gap(territory_totals({**after, area: newcomer}, points).values()), 9), area)
             for area, rep in after.items()
             if rep != newcomer and any(after[n] == newcomer for n in graph[area]) and may_leave(after, area)
         ]

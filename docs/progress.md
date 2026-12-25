@@ -4,16 +4,17 @@ Short on purpose. Pass marks are in `test_plan.md`, choices in `decisions.md`, r
 
 ## Done
 
-- Stage 1, steps 1 to 8: example, data, database, map, estimates, sampling, moves, page, memo, README.
+- Stage 1: example, data, database, map, estimates, sampling, moves, page, memo, README. AI review done and fixed.
+- Stage 2: optimiser, trade-off chart, stopping rule.
+- Stage 3: wrong estimates, reps leaving and joining, a hospital closing.
+- Stage 4: targets, headcount, app, exports.
 
 ## Next
 
-- Stage 1: fresh AI review and fixes.
-- Stage 2: write the pass marks first, then the optimiser.
+- Fresh AI reviews of stages 2 to 4, then the final check.
 
 ## Still weak
 
-- Windows has not been tested. The check is written (`.github/workflows/tests.yml`) but has never run, because nothing is on GitHub yet.
 - The terms of use for both data files are not confirmed.
-- The rank depends on the workload rule and on the estimates.
+- The rank depends on the workload rule and the estimates, and probably comes out too low.
 - No real person has given feedback yet.

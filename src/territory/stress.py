@@ -16,7 +16,7 @@ from territory.paths import RESULTS
 from territory.plans import PLAN_NAMES
 from territory.study import Study, load_study
 from territory.suggest import REPS, study_city
-from territory.tradeoff import follows_rules, read_moves
+from territory.tradeoff import follows_rules, read_moves, read_tradeoff
 
 KINDS = {"separate": "Each clinic separately", "district": "Whole districts", "type": "Whole clinic types"}
 ERRORS = (0.10, 0.20, 0.30)
@@ -86,7 +86,7 @@ def safer_plan(study: Study, plan: dict[int, int], moves: int) -> tuple[dict[int
 def main() -> None:
     study = load_study()
     areas = sorted(study.graph)
-    tradeoff = pd.read_csv(RESULTS / "tradeoff.csv", keep_default_na=False)
+    tradeoff = read_tradeoff()
     stops = json.loads((RESULTS / "tradeoff_checks.json").read_text(encoding="utf-8"))["where_to_stop"]
 
     plans, chosen_from, moves_text, broken = {}, {}, {}, 0

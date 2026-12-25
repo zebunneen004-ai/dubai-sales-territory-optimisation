@@ -9,16 +9,19 @@ from string import Template
 import pandas as pd
 
 from territory.charts import histogram, map_definitions, settling_chart, territory_map, tradeoff_chart
-from territory.facts import LEAD_PLAN, LOOSE, STRICT, collect, percent, tradeoff_rows
+from territory.facts import LEAD_PLAN, LOOSE, STRICT, at_least, at_most, collect, percent, tradeoff_rows
 from territory.paths import RESULTS, ROOT
 from territory.plans import PLAN_NAMES
 from territory.suggest import rep_name
 from territory.tables import (
+    EVENT_HEADER,
     HARD_HEADER,
     MOVE_HEADER,
     PLAN_HEADER,
+    STRESS_HEADER,
     check_rows,
     clinic_limit_rows,
+    event_rows,
     hard_map_rows,
     html_table,
     limit_rows,
@@ -27,6 +30,7 @@ from territory.tables import (
     other_weight_rows,
     plan_rows,
     simple_fix_rows,
+    stress_rows,
     swing_rows,
     team_rows,
     tradeoff_table,
@@ -61,7 +65,25 @@ def moves_sentence(f: dict) -> str:
     return f"{count_word(direct).capitalize()} of them go from the richest territory to the poorest."
 
 
+def holds_up(f: dict) -> dict:
+    """The few stress-test numbers quoted in sentences. All for the lead plan."""
+    lead = f["stress"].query("plan == @LEAD_PLAN")
+    after, today = lead.query("version == 'best'"), lead.query("version == 'today'")
+    events = f["events"].query("plan == @LEAD_PLAN").pivot_table(index=["event", "case"], columns="version", values="gap")
+    return {
+        "worst_after": at_most(after["bad_case"].max()),
+        "best_today": at_least(today["typical"].min()),
+        "fairer": at_least(after["fairer_than_today"].min()),
+        "joins_today": events.loc["new_rep_joins", "today"].iloc[0],
+        "joins_after": events.loc["new_rep_joins", "best"].iloc[0],
+        "leaver": events.loc["rep_leaves", "best"].idxmax(),
+        "leaves_after": events.loc["rep_leaves", "best"].max(),
+        "leaves_today": events.loc["rep_leaves", "today"].max(),
+    }
+
+
 def page_body(f: dict) -> str:
+    h = holds_up(f)
     study, bins = f["study"], pd.read_csv(RESULTS / "histogram.csv")
     settling = pd.read_csv(RESULTS / "settling.csv")
     points = study.points()
@@ -129,6 +151,11 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 </ul>
 <p>We had planned to use the strict rule. We had also written down that we would loosen it for everyone until all three everyday plans fit, and that gave 85%.</p>
 
+<h2>Does it still help if our estimates are wrong?</h2>
+<p><strong>Yes, in every setting we tried.</strong> We made random errors of 10% to 30% in the estimates, for single clinics, whole districts and whole clinic types. The moves made the plan fairer in at least {h['fairer']} of the 1,000 cases in each setting. Even in a bad case, the gap was {h['worst_after']} at most. Today's plan never had a typical gap below {h['best_today']}.</p>
+<p>Changes in the team matter more than errors. If {h['leaver'].replace(' leaves', '')} leaves and the neighbours share the areas, the gap goes to {h['leaves_after']:.0%}, with or without these moves. Plan again when a rep leaves or joins.</p>
+<p>We also looked for a "safer" plan, chosen for its bad cases. It turned out to be the same plan, so there is nothing to trade off.</p>
+
 <h2>Three everyday ways to split the city</h2>
 {html_table(PLAN_HEADER, plan_rows(f), {1, 2, 3, 4, 5, 6})}
 <p class="soft">Gap is the richest territory minus the poorest, divided by the average. Smaller is fairer. The two rule columns say what share of sampled plans each one is less fair than. * The plan itself breaks that rule.</p>
@@ -168,9 +195,15 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 <details><summary>Do the moves still help with other estimates?</summary>
 {html_table(["Estimate", "Gap before", "Gap after", "Cut"], other_weight_rows(f), {1, 2, 3})}
 </details>
+<details><summary>What if the estimates are wrong, or something changes?</summary>
+{html_table(STRESS_HEADER, stress_rows(f), {1, 2, 3, 4})}
+<p class="soft">Each cell is the gap over 1,000 made-up versions of the truth. A bad case is one that only 1 in 10 versions goes above.</p>
+{html_table(EVENT_HEADER, event_rows(f), {1, 2})}
+<p class="soft">The gap after each event. When a rep leaves, the neighbours share the areas, poorest rep first.</p>
+</details>
 <details><summary>The checks, set before the results</summary>
 {html_table(["Check", "Pass mark", "Result", ""], check_rows(f), set())}
-<p><strong>One miss.</strong> For up to three moves, checking every combination was meant to beat repeating the single best move by 10%. It managed {f['simple_test']['average_improvement']:.1%}. The simple fix is usually as good, but it can get stuck: for Nearest rep, the full search left a gap {one_case:.0%} smaller.</p>
+<p><strong>Two misses.</strong> The "safer" plan was the same plan, so it could not be better. We had guessed it would miss. And for up to three moves, checking every combination was meant to beat repeating the single best move by 10%. It managed {f['simple_test']['average_improvement']:.1%}. The simple fix is usually as good, but it can get stuck: for Nearest rep, the full search left a gap {one_case:.0%} smaller.</p>
 <h3>Harder small maps, added after a review</h3>
 <p>The three small maps above are easier than Dubai. So we added {len(hard)} cases with uneven work, under both rules. <strong>{hard_misses} of the {len(hard)} missed the 3-point mark.</strong> The method is stable, but it does not draw all valid plans equally often.</p>
 {html_table(HARD_HEADER, hard_map_rows(f), {1, 2, 3, 4, 5})}
@@ -197,6 +230,7 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 
 
 def memo_text(f: dict) -> str:
+    h = holds_up(f)
     rich, poor = rep_name(f["richest"]), rep_name(f["poorest"])
     return f"""# Memo: Dubai sales territories
 
@@ -211,6 +245,8 @@ def memo_text(f: dict) -> str:
 **What it costs.** {f['clinics_moved']} clinics get a new rep, {f['clinics_moved'] / f['data']['placed']:.0%} of the total. The average distance from a rep's home to a clinic goes from {f['km_before']:.1f} to {f['km_after']:.1f} km.
 
 **Why stop there.** One more move would remove less than 5% of today's gap.
+
+**Does it hold up?** We made our estimates wrong by 10% to 30% at random. The moves still made the plan fairer in at least {h['fairer']} of cases. If a rep leaves or joins, plan again.
 
 **Is today's plan unusual?** It depends on what you would accept.
 
@@ -228,7 +264,9 @@ def memo_text(f: dict) -> str:
 def results_text(f: dict) -> str:
     """Pass marks and results, good or bad."""
     names = list(PLAN_NAMES.values())
-    best = f["tradeoff_checks"]
+    best, h = f["tradeoff_checks"], holds_up(f)
+    every = pd.read_csv(RESULTS / "fix_other_weights.csv")
+    worse = every.query("plan == 'equal' and version == 'equal'").iloc[0]
     return f"""# Results
 
 Written by `python -m territory.report` from the files in `results/`. The pass marks are in `test_plan.md` and were committed first.
@@ -279,9 +317,27 @@ This is By city district. All three plans are in `results/tradeoff.csv`.
 
 {markdown_table(["Estimate", "Gap before", "Gap after", "Cut"], other_weight_rows(f), {1, 2, 3})}
 
+With these estimates the moves cut the gap for By city district and Nearest rep every time. For Equal clinics they do not: if every clinic is worth the same, that plan is already nearly even and the moves make it worse ({worse['before']:.0%} to {worse['after']:.0%}). All of it is in `results/fix_other_weights.csv`.
+
 ### If only so many clinics may change rep
 
 {markdown_table(["Plan", "Most clinics", "Gap after", "Areas moved", "Clinics moved", "How sure"], clinic_limit_rows(f), {1, 2, 3, 4})}
+
+## Stage 3: does it hold up?
+
+We looked for a "safer" plan with the same number of moves and a smaller gap in bad cases. **It missed**, as we guessed in writing beforehand. For all three everyday plans, the fairest plan also had the smallest bad-case gap among the {sum(f['stress_checks']['plans_considered'].values()):,} plans we tried. So we recommend the simpler one.
+
+By city district, when the estimates are wrong:
+
+{markdown_table(STRESS_HEADER, stress_rows(f), {1, 2, 3, 4})}
+
+By city district, when something changes. There was no pass mark for these.
+
+{markdown_table(EVENT_HEADER, event_rows(f), {1, 2})}
+
+- Across all three plans and nine settings, the moves made the plan fairer in at least {at_least(f['stress_checks']['best_beats_today_at_least'])} of cases.
+- When a new rep joins, the moves bring no benefit here: the gap is {h['joins_after']:.0%} with them and {h['joins_today']:.0%} without.
+- These errors are random and centred on our estimates. If our weights are wrong in one direction, the table of other estimates above is the better guide.
 """
 
 

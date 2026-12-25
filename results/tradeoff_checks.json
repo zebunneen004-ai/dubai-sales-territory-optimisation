@@ -1,0 +1,18 @@
+{
+  "matches_stage_one_search": true,
+  "plans_breaking_a_rule": 0,
+  "average_improvement": 0.22153907053461422,
+  "median_improvement": 0.26264418811002666,
+  "average_difference_in_gap": 0.09679366276876641,
+  "ours_wins": 0.8518518518518519,
+  "pass_mark": 0.1,
+  "passed": true,
+  "answers_proven": 15,
+  "answers": 30,
+  "where_to_stop": {
+    "district": 5,
+    "nearest": 5,
+    "equal": 5
+  },
+  "seconds_allowed": 120
+}

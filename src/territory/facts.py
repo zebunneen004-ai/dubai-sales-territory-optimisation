@@ -4,6 +4,7 @@ Text never contains typed-in results. If a number changes, the words change with
 """
 
 import json
+import math
 
 import pandas as pd
 
@@ -14,7 +15,7 @@ from territory.paths import RESULTS
 from territory.plans import furthest_from_average
 from territory.study import Study, load_study
 from territory.suggest import study_city
-from territory.tradeoff import read_moves
+from territory.tradeoff import read_moves, read_tradeoff
 
 LEAD_PLAN = "district"  # chosen before any rank was seen, see docs/decisions.md
 LOOSE, STRICT = 0.85, 0.25
@@ -27,6 +28,15 @@ def percent(share: float) -> str:
     if 0.99 < share < 1:
         return "over 99%"
     return f"{share:.0%}"
+
+
+def at_least(share: float) -> str:
+    """Rounded down, so that "at least 92%" is true for 92.9%."""
+    return f"{math.floor(share * 100 + 1e-9)}%"
+
+
+def at_most(share: float) -> str:
+    return f"{math.ceil(share * 100 - 1e-9)}%"
 
 
 def read_json(name: str) -> dict:
@@ -58,7 +68,7 @@ def collect() -> dict:
     """Everything the page, the memo and the results write-up quote."""
     study: Study = load_study()
     ranking = pd.read_csv(RESULTS / "ranking.csv")
-    tradeoff = pd.read_csv(RESULTS / "tradeoff.csv", keep_default_na=False)
+    tradeoff = read_tradeoff()
     tradeoff_checks = read_json("tradeoff_checks.json")
     separate = read_json("separate_sampling.json")
 
@@ -81,6 +91,9 @@ def collect() -> dict:
         "checks": read_json("sampling_checks.json"),
         "simple_test": read_json("simple_fix_test.json"),
         "separate": separate,
+        "stress": pd.read_csv(RESULTS / "stress.csv"),
+        "events": pd.read_csv(RESULTS / "events.csv"),
+        "stress_checks": read_json("stress_checks.json"),
         "data": read_json("data_report.json"),
         "tradeoff": tradeoff,
         "tradeoff_checks": tradeoff_checks,

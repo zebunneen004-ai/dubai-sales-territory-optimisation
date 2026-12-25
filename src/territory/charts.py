@@ -14,7 +14,7 @@ MAP_WEST, MAP_SOUTH, MAP_EAST, MAP_NORTH = 298_000, 2_756_000, 347_000, 2_803_50
 MAP_WIDTH = 500
 
 
-def _map_shapes(study: Study) -> gpd.GeoDataFrame:
+def map_shapes(study: Study) -> gpd.GeoDataFrame:
     shapes = load_shapes().to_crs(LOCAL_METRES)
     shapes = shapes.clip((MAP_WEST, MAP_SOUTH, MAP_EAST, MAP_NORTH))
     return shapes[shapes["area_id"].isin(study.graph)]
@@ -39,7 +39,7 @@ def map_definitions(study: Study) -> str:
     """Every area once, so several maps can reuse the same shapes."""
     paths = "".join(
         f'<path id="a{row.area_id}" d="{_path(row.geometry)}"/>'
-        for row in _map_shapes(study).itertuples()
+        for row in map_shapes(study).itertuples()
     )
     return f'<svg width="0" height="0" class="hidden" aria-hidden="true"><defs>{paths}</defs></svg>'
 
@@ -58,37 +58,79 @@ def shade(total: float, average: float) -> str:
     return "high2"
 
 
+def short_number(value: float) -> str:
+    """114, 23.4k or 1.2M, so that a label fits on the map."""
+    for start, size, letter in ((999.95e6, 1e9, "B"), (999.95e3, 1e6, "M"), (1e4, 1e3, "k")):
+        if value >= start:
+            return f"{value / size:.1f}{letter}"
+    return f"{value:.0f}" if value >= 10 or value == int(value) else f"{value:.1f}"
+
+
+def label_spots(shapes: gpd.GeoDataFrame, clinics: dict[int, float], texts: dict[int, str]) -> dict[int, tuple]:
+    """Where each rep's label goes: middle x, middle y and half the width, on a map 500 wide.
+
+    shapes needs a "rep" column. Labels that would overlap are moved down until they don't.
+    """
+    scale = MAP_WIDTH / (MAP_EAST - MAP_WEST)
+    spots = {}
+    for rep, group in shapes.groupby("rep"):
+        # Put the label in the busiest part of the territory, not in the middle of the desert.
+        weight = group["area_id"].map(clinics).to_numpy() + 0.01
+        centres = group.geometry.representative_point()
+        middle = np.average(centres.x, weights=weight), np.average(centres.y, weights=weight)
+        nearest = ((centres.x - middle[0]) ** 2 + (centres.y - middle[1]) ** 2).idxmin()
+        half = max(29, 4 * len(texts[rep]) + 8)
+        x = min(max((centres.x[nearest] - MAP_WEST) * scale, half + 2), MAP_WIDTH - half - 2)
+        spots[rep] = (x, (MAP_NORTH - centres.y[nearest]) * scale, half)
+    placed: dict[int, tuple] = {}
+    for rep, (x, y, half) in sorted(spots.items(), key=lambda item: (item[1][1], item[0])):
+        while hit := [s for s in placed.values() if abs(s[0] - x) < s[2] + half + 2 and abs(s[1] - y) < 26]:
+            y = max(s[1] for s in hit) + 26
+        placed[rep] = (x, y, half)
+    return placed
+
+
+def short_names(reps: list[str]) -> list[str]:
+    """Names that fit on a map label. "Rep A" becomes "A"."""
+    short = [name.removeprefix("Rep ") for name in reps]
+    return [name if len(name) <= 10 else name[:9] + "…" for name in short]
+
+
 def territory_map(
-    study: Study, plan: dict[int, int], points: dict[int, float], moved: set[int], label: str
+    study: Study,
+    plan: dict[int, int],
+    points: dict[int, float],
+    moved: set[int],
+    label: str,
+    reps: list[str] | None = None,
+    clinics: dict[int, float] | None = None,
 ) -> str:
     """One map, coloured by how much potential each rep has compared with the average."""
-    shapes = _map_shapes(study).assign(rep=lambda t: t["area_id"].map(plan))
+    clinics = clinics or study.clinics
+    reps = reps or [f"Rep {chr(65 + number)}" for number in range(max(plan.values()) + 1)]
+    short = short_names(reps)
+    shapes = map_shapes(study).assign(rep=lambda t: t["area_id"].map(plan))
     totals = pd.Series(points).groupby(pd.Series(plan)).sum()
     average = totals.mean()
     height = MAP_WIDTH * (MAP_NORTH - MAP_SOUTH) / (MAP_EAST - MAP_WEST)
-    scale = MAP_WIDTH / (MAP_EAST - MAP_WEST)
 
     areas = "".join(
-        f'<use href="#a{row.area_id}" class="{shade(totals[row.rep], average)}" '
-        f'data-tip="{escape(study.names[row.area_id])}|Rep {chr(65 + row.rep)}, '
-        f"{points[row.area_id]:.1f} points, {study.clinics[row.area_id]} clinics\"/>"
+        f'<use href="#a{row.area_id}" data-area="{row.area_id}" class="{shade(totals[row.rep], average)}" '
+        f'data-tip="{escape(study.names[row.area_id])}|{escape(reps[row.rep])}, '
+        f'{points[row.area_id]:,.1f} points, {clinics[row.area_id]:,.0f} clinics"/>'
         for row in shapes.itertuples()
     )
     outlines, labels = "", ""
     for rep, group in shapes.groupby("rep"):
         whole = group.geometry.buffer(40).union_all().buffer(-40)
         outlines += f'<path class="border" d="{_path(whole)}"/>'
-        # Put the label in the busiest part of the territory, not in the middle of the desert.
-        weight = group["area_id"].map(study.clinics).to_numpy() + 0.01
-        centres = group.geometry.representative_point()
-        middle = np.average(centres.x, weights=weight), np.average(centres.y, weights=weight)
-        nearest = ((centres.x - middle[0]) ** 2 + (centres.y - middle[1]) ** 2).idxmin()
-        x = (centres.x[nearest] - MAP_WEST) * scale
-        y = (MAP_NORTH - centres.y[nearest]) * scale
+    texts = {rep: f"{short[rep]} {short_number(totals[rep])}" for rep in totals.index}
+    for rep, (x, y, half) in label_spots(shapes, clinics, texts).items():
+        # The two hidden marks keep a name in Arabic from mixing with the number.
         labels += (
-            f'<g class="tag" transform="translate({x:.0f},{y:.0f})"><rect x="-29" y="-12" width="58" '
-            f'height="24" rx="12"/><text y="4.5"><tspan class="strong">{chr(65 + rep)}</tspan> '
-            f"{totals[rep]:.0f}</text></g>"
+            f'<g class="tag" transform="translate({x:.0f},{y:.0f})"><rect x="-{half}" y="-12" width="{2 * half}" '
+            f'height="24" rx="12"/><text y="4.5"><tspan class="strong">\u2068{escape(short[rep])}\u2069</tspan> '
+            f"{short_number(totals[rep])}</text></g>"
         )
     changed = "".join(
         f'<use href="#a{area}" class="moved"/>' for area in sorted(moved & set(shapes["area_id"]))

@@ -4,12 +4,13 @@ python -m territory           start from the raw files, or from data/study if th
 python -m territory --reuse   keep the plans already sampled, which saves most of the time
 """
 
+import subprocess
 import sys
 import time
 
-from territory import data_report, database, rank, report, suggest, tradeoff
+from territory import data_report, database, rank, report, stress, suggest, tradeoff
 from territory.example import analyse_example
-from territory.paths import BUILT, RAW
+from territory.paths import BUILT, RAW, ROOT
 from territory.study import export_study
 
 
@@ -18,6 +19,11 @@ def step(name: str, work) -> None:
     started = time.perf_counter()
     work()
     print(f"=== done in {time.perf_counter() - started:.0f} seconds", flush=True)
+
+
+def separate_check() -> None:
+    """Runs on its own, so it cannot share anything with the project's code."""
+    subprocess.run([sys.executable, str(ROOT / "checks" / "check_dubai.py")], check=True)
 
 
 def rebuild(reuse: bool) -> None:
@@ -32,6 +38,8 @@ def rebuild(reuse: bool) -> None:
     step("Ranking against sampled plans", lambda: rank.main(reuse))
     step("Suggested moves", suggest.main)
     step("What each extra move buys", tradeoff.main)
+    step("What if we are wrong, or something changes", stress.main)
+    step("Everything again with separate code", separate_check)
     step("Page, memo and results", report.main)
 
 

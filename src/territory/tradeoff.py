@@ -59,6 +59,12 @@ def read_moves(text: str) -> dict[int, int]:
     return {int(area): int(rep) for area, rep in pairs}
 
 
+def read_tradeoff() -> pd.DataFrame:
+    """The saved table. An empty clinic_limit means no limit, and only the best plans have a lowest_possible."""
+    table = pd.read_csv(RESULTS / "tradeoff.csv", keep_default_na=False)
+    return table.assign(lowest_possible=pd.to_numeric(table["lowest_possible"]))
+
+
 def follows_rules(study: Study, plan: dict[int, int], fix: Fix) -> bool:
     city = study_city(study)
     low, high = city.work_range(REPS)

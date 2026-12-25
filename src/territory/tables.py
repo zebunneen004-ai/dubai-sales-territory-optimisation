@@ -144,7 +144,7 @@ def other_weight_rows(f: dict) -> list[list]:
 
 
 def check_rows(f: dict) -> list[list]:
-    checks, simple, best = f["checks"], f["simple_test"], f["tradeoff_checks"]
+    checks, simple, best, stress = f["checks"], f["simple_test"], f["tradeoff_checks"], f["stress_checks"]
     word = {True: "Pass", False: "Miss"}
     maps = checks["small_maps"]
     worst = max(abs(m["difference"]) for m in maps)
@@ -169,6 +169,8 @@ def check_rows(f: dict) -> list[list]:
          "same" if best["matches_stage_one_search"] else "different", word[best["matches_stage_one_search"]]],
         ["Suggested plans that break a rule", "none", str(best["plans_breaking_a_rule"]),
          word[best["plans_breaking_a_rule"] == 0]],
+        ["A \"safer\" plan, chosen for bad cases, beats the best plan", "bad case 10% smaller, typical at most 5% larger",
+         f"{stress['less_bad']:.0%} smaller, {stress['more_typical']:.0%} larger", word[stress["passed"]]],
     ]
 
 
@@ -202,6 +204,42 @@ def tradeoff_table(f: dict) -> list[list]:
         ]
         for ours, plain in zip(best.itertuples(), simple.itertuples())
     ]
+
+
+STRESS_HEADER = ["If our estimates are wrong by", "Today, typical", "Today, bad case", "After, typical", "After, bad case"]
+KINDS = {"separate": "each clinic on its own", "district": "whole districts", "type": "whole clinic types"}
+
+
+def stress_rows(f: dict) -> list[list]:
+    """The lead plan's gap when the estimates are wrong, today and after the moves."""
+    table = f["stress"].query("plan == @LEAD_PLAN").set_index(["kind", "error", "version"])
+    rows = []
+    for kind, words in KINDS.items():
+        for error in (0.1, 0.2, 0.3):
+            today, after = (table.loc[(kind, error, version)] for version in ("today", "best"))
+            rows.append([f"{error:.0%}, {words}", *(f"{v:.0%}" for v in (
+                today["typical"], today["bad_case"], after["typical"], after["bad_case"]))])
+    return rows
+
+
+EVENT_HEADER = ["If this happens", "Today", "After the moves"]
+
+
+def event_rows(f: dict) -> list[list]:
+    """The lead plan's gap after each event. The hospital row is the worst single case for each plan."""
+    table = f["events"].query("plan == @LEAD_PLAN").pivot_table(
+        index=["event", "case"], columns="version", values="gap", sort=False)
+    names = {
+        "hospital_large counts for half": "Large hospitals are worth half as much",
+        "small counts for half": "Small clinics and pharmacies are worth half as much",
+    }
+    rows = [[case, today, after] for (event, case), (today, after) in
+            zip(table.index, table[["today", "best"]].to_numpy()) if event in ("rep_leaves", "new_rep_joins")]
+    hospitals = table.loc["big_hospital_closes"]
+    rows.append(["The worst single large hospital closes", hospitals["today"].max(), hospitals["best"].max()])
+    types = table.loc["one_type_shrinks"]
+    rows += [[words, types.loc[case, "today"], types.loc[case, "best"]] for case, words in names.items()]
+    return [[case, f"{today:.0%}", f"{after:.0%}"] for case, today, after in rows]
 
 
 def clinic_limit_rows(f: dict) -> list[list]:

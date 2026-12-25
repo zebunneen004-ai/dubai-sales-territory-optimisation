@@ -215,6 +215,84 @@ def check_tradeoff() -> None:
     print(f"matches  every rule and number for {len(table)} rows of tradeoff.csv")
 
 
+def check_stress() -> None:
+    """Stage 3: the event gaps by our own route, and the wrong-estimate gaps with our own random numbers."""
+    points, clinics, near = city()
+    every, stops = plans(), json.loads((ROOT / "results/tradeoff_checks.json").read_text(encoding="utf-8"))["where_to_stop"]
+    versions = {}
+    for row in rows("results/tradeoff.csv"):
+        if row["method"] == "best" and not row["clinic_limit"] and int(row["moves_allowed"]) in (0, stops[row["plan"]]):
+            after = dict(every[f"{row['plan']}-6"])
+            for move in filter(None, row["moves"].split("; ")):
+                area, rep = move.split(">")
+                after[int(area)] = "ABCDEF"[int(rep)]
+            versions[row["plan"], "best" if int(row["moves_allowed"]) else "today"] = after
+
+    def leaves(plan: dict, leaver: str) -> float:
+        kept = {a: r for a, r in plan.items() if r != leaver}
+        free = {a for a, r in plan.items() if r == leaver}
+        while free:
+            have = totals(kept, points)
+            for rep in sorted(have, key=lambda r: (have[r], r)):
+                reach = [a for a in free if any(kept.get(n) == rep for n in near[a])]
+                if reach:
+                    area = min(reach, key=lambda a: (-points[a], a))
+                    kept[area] = rep
+                    free.discard(area)
+                    break
+        return gap(kept, points)
+
+    count = 0
+    names = {int(r["area_id"]): r["name"] for r in rows("data/study/areas.csv")}
+    size = weights("main")
+    active = [r for r in rows("data/study/counts.csv") if r["status"] == "FAC_ACT" and int(r["area_id"]) in points]
+    raw = Counter()
+    for r in active:
+        raw[int(r["area_id"])] += int(r["clinics"]) * size[r["size_group"]]
+    for row in rows("results/events.csv"):
+        if row["version"] == "safer":
+            continue
+        plan = versions[row["plan"], row["version"]]
+        if row["event"] == "rep_leaves":
+            mine = leaves(plan, row["case"].split()[1])
+        elif row["event"] == "big_hospital_closes":
+            area = next(a for a, name in names.items() if row["case"].endswith(f"closes in {name}"))
+            mine = gap(plan, {**{a: raw[a] for a in plan}, area: raw[area] - size["hospital_large"]})
+        elif row["event"] == "one_type_shrinks":
+            half, group = Counter(raw), row["case"].split()[0]
+            for r in active:
+                if r["size_group"] == group:
+                    half[int(r["area_id"])] -= int(r["clinics"]) * size[group] / 2
+            mine = gap(plan, half)
+        else:
+            continue  # the new rep's territory is only checked by the tests
+        assert close(mine, row["gap"]), row
+        count += 1
+
+    dice, tries, furthest = random.Random(5), 1000, 0.0
+    for kind in ("separate", "district", "type"):
+        for error in (0.1, 0.2, 0.3):
+            sigma = math.log(1 + error**2) ** 0.5
+            found = defaultdict(list)
+            for _ in range(tries):
+                shared = defaultdict(lambda: dice.lognormvariate(-(sigma**2) / 2, sigma))
+                truth = Counter()
+                for r in active:
+                    area, clinics_here, worth = int(r["area_id"]), int(r["clinics"]), size[r["size_group"]]
+                    if kind == "separate":
+                        truth[area] += worth * sum(dice.lognormvariate(-(sigma**2) / 2, sigma) for _ in range(clinics_here))
+                    else:
+                        truth[area] += worth * clinics_here * shared[area // 10 if kind == "district" else r["size_group"]]
+                for key, plan in versions.items():
+                    found[key].append(gap(plan, truth))
+            for row in rows("results/stress.csv"):
+                if row["version"] != "safer" and row["kind"] == kind and float(row["error"]) == error:
+                    typical = sorted(found[row["plan"], row["version"]])[tries // 2]
+                    furthest = max(furthest, abs(typical - float(row["typical"])))
+    assert furthest <= 0.04, furthest
+    print(f"matches  {count} events, and typical gaps with wrong estimates within {furthest * 100:.1f} points")
+
+
 def own_recom(task: tuple[int, str, float]) -> dict[str, float]:
     """A separate, simple version of the sampling. Returns each plan's rank.
 
@@ -335,5 +413,6 @@ if __name__ == "__main__":
     check_ranking_values()
     check_fixes()
     check_tradeoff()
+    check_stress()
     if "--quick" not in sys.argv:
         check_ranks()

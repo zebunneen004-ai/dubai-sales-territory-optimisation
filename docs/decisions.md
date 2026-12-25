@@ -57,3 +57,26 @@ An AI reviewer that had not written the code looked for faults. What changed is 
 | 24 | Keep the pass for the first three small maps, and add the harder maps beside it as a miss | The pass was real for the check as written. The new check is labelled as added later |
 | 25 | Our 2,000 random 12-area maps give 58% wins with three moves. The project brief had 68% | The random numbers are drawn differently (we use whole numbers from 1 to 9). A separate full listing by the reviewer gave 58.5% |
 | 26 | The run-to-run mark of 2 points says little for ranks near 0% or 100% | Only Nearest rep really tests it. We left the mark as written |
+
+## Stage 3
+
+| # | Decision | Reason |
+|---|---|---|
+| 27 | Errors are multiplied, never added, and average 1 | A clinic can't have negative potential, and we didn't want errors that push every estimate up |
+| 28 | Three kinds of error: single clinics, districts, clinic types | Separate errors mostly cancel out. Shared ones don't, and they are the more likely mistake |
+| 29 | Choose the safer plan on one set of made-up truths and judge it on another | Otherwise it would win partly by luck |
+| 30 | The safer plan is chosen from every rule-following plan the quick search saw, 25,000 to 46,000 for each everyday plan | It covers far more than the near-best plans, and takes two minutes |
+| 31 | Recommend the stage 2 plan | The safer plan turned out to be the same one |
+
+## Stage 4
+
+| # | Decision | Reason |
+|---|---|---|
+| 32 | Streamlit for the app | Python only, runs on Windows, and nothing to host. It opens on this computer only, with usage reports turned off |
+| 33 | Draw the map with our own code, not Plotly | Plotly's map fetched a file from the internet, which breaks "nothing leaves this computer" |
+| 34 | The app offers only moves that keep every rule | A manager can't make a broken plan by accident |
+| 35 | An uploaded plan with cut-off areas must be joined up first, and the manager must agree | Every method here needs territories in one piece. Doing it silently would change their plan |
+| 36 | If an area has several reps, it goes to the one with the most potential there, and the app lists it | The model has one rep per area |
+| 37 | Names that start with = + - or @ get a ' in the CSV | Otherwise Excel could run them as a formula |
+| 38 | The visit counts, 8 visits a day and 200 days a year are our guesses | We have no source for them, so they are labelled and can be edited |
+| 39 | Ship the DejaVu Sans font | So Arabic rep names print correctly in the PDF. Its licence allows it |

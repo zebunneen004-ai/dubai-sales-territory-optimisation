@@ -13,7 +13,7 @@ from territory.study import Study
 # Words we look for in a heading, best match first.
 HINTS = {
     "area": ("community", "area", "district", "location", "zone"),
-    "rep": ("rep", "owner", "salesperson", "sales person", "seller", "territory", "assigned"),
+    "rep": ("new rep", "rep", "owner", "salesperson", "sales person", "seller", "territory", "assigned"),
     "value": ("potential", "value", "revenue", "sales", "points", "amount", "spend"),
     "visits": ("visits", "accounts", "clinics", "customers", "workload", "count"),
 }
@@ -38,6 +38,8 @@ class ReadList:
     left_out: pd.DataFrame  # rows we could not use, with the reason
     shared: pd.DataFrame  # areas that had more than one rep
     filled: list[int] = field(default_factory=list)  # areas with no rows, given to a neighbour
+    area_of_row: pd.Series | None = None  # the area of each row in the file, empty if left out
+    rep_of_row: pd.Series | None = None  # the rep written in each row
 
 
 def read_file(name: str, content: bytes) -> pd.DataFrame:
@@ -111,7 +113,9 @@ def read_list(study: Study, table: pd.DataFrame, columns: dict[str, str | None])
         {
             "row": range(2, len(table) + 2),  # the row number seen in Excel
             "area": table[columns["area"]].str.strip(),
-            "rep": table[columns["rep"]].str.strip().str.replace(r"\s+", " ", regex=True),
+            # Our own CSV puts a ' in front of names like "=Sara" so that Excel does not run them.
+            "rep": table[columns["rep"]].str.strip().str.replace(r"\s+", " ", regex=True)
+            .str.replace(r"^'(?=[=+\-@])", "", regex=True),
             "value": _numbers(table, columns.get("value")),
             "visits": _numbers(table, columns.get("visits")),
         }
@@ -166,4 +170,6 @@ def read_list(study: Study, table: pd.DataFrame, columns: dict[str, str | None])
         left_out=left_out.reset_index(drop=True),
         shared=shared,
         filled=sorted(set(study.graph) - set(known)),
+        area_of_row=good["area_id"].reindex(table.index),
+        rep_of_row=rows["rep"],
     )

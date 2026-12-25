@@ -52,7 +52,8 @@ def check_small_map(name: str, seeds: tuple[int, ...], steps: int) -> dict:
     """One of the three maps in the test plan. Every area has the same work."""
     build, reps, fewest, most = SMALL_MAPS[name]
     graph, potential, company = build()
-    limit = most * reps / len(graph) - 1
+    average_areas = len(graph) / reps
+    limit = (most - average_areas) / average_areas  # written this way 0.2 stays 0.2, not 0.19999999999999996
     plans = list(all_plans(graph, reps, fewest, most))
     city = graph, potential, dict.fromkeys(graph, 1), company
     return compare(name, city, reps, limit, plans, seeds, steps)

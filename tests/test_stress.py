@@ -73,3 +73,10 @@ def test_the_search_only_collects_valid_plans():
         after = {**plan, **dict(change)}
         assert is_connected(after, study.graph) and len(change) <= 2
         assert all(low <= w <= high for w in territory_totals(after, city.work).values())
+
+
+def test_ties_between_reps_do_not_depend_on_rounding():
+    # 0.1 + 0.2 is a hair above 0.3 on a computer. Both reps have 0.3, so Rep 0 must go first.
+    graph = nx.Graph([(0, 1), (1, 2), (2, 3), (1, 4)])
+    points = {0: 0.1, 1: 0.2, 2: 5.0, 3: 0.3, 4: 0.0}
+    assert hand_over(graph, points, {0: 0, 1: 0, 4: 0, 2: 1, 3: 2}, 1)[2] == 0

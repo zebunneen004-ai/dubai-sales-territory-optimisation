@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from territory.measures import is_connected
+from territory.small_maps import SMALL_MAPS, check_small_map
 from territory.sample import (
     PlanError,
     effective_sample_size,
@@ -72,3 +73,9 @@ def test_effective_sample_size_is_close_to_known_answers():
         sticky.append(sticky[-1] if dice.random() < 0.9 else float(dice.random() < 0.5))
     assert effective_sample_size(np.array(sticky)) == pytest.approx(200_000 * 0.1 / 1.9, rel=0.15)
     assert np.isnan(effective_sample_size(np.ones(100)))
+
+
+@pytest.mark.parametrize("name", list(SMALL_MAPS))
+def test_every_small_map_can_be_sampled_and_lands_near_the_full_list(name):
+    found = check_small_map(name, seeds=(1,), steps=3000)
+    assert abs(found["difference"]) < 0.08  # short run. The real check uses 200,000 plans and 3 points

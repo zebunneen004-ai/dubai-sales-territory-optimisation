@@ -1,0 +1,262 @@
+plan,version,event,case,gap
+district,today,rep_leaves,Rep A leaves,0.761411
+district,today,rep_leaves,Rep B leaves,0.628065
+district,today,rep_leaves,Rep C leaves,1.21709
+district,today,rep_leaves,Rep D leaves,0.761411
+district,today,rep_leaves,Rep E leaves,0.628065
+district,today,rep_leaves,Rep F leaves,0.527725
+district,today,new_rep_joins,A new rep joins,0.412448
+district,today,big_hospital_closes,A large hospital closes in Al Baraha,0.92204
+district,today,big_hospital_closes,A large hospital closes in Hor Al Anz East,0.92204
+district,today,big_hospital_closes,A large hospital closes in Al Garhoud,0.92204
+district,today,big_hospital_closes,A large hospital closes in Al Nahda First,0.92204
+district,today,big_hospital_closes,A large hospital closes in Al Twar Fifth,0.92204
+district,today,big_hospital_closes,A large hospital closes in Al Qusais Ind. Second,0.92204
+district,today,big_hospital_closes,A large hospital closes in Muhaisnah First,0.92204
+district,today,big_hospital_closes,A large hospital closes in Umm Hurair Second,0.92204
+district,today,big_hospital_closes,A large hospital closes in Oud Metha,0.92204
+district,today,big_hospital_closes,A large hospital closes in Al Bada',0.92204
+district,today,big_hospital_closes,A large hospital closes in Al Barsha Third,0.867225
+district,today,big_hospital_closes,A large hospital closes in Al Barsha South Second,0.867225
+district,today,big_hospital_closes,A large hospital closes in Al Barsha South Third,0.867225
+district,today,big_hospital_closes,A large hospital closes in Al Rowaiyah First,0.976856
+district,today,one_type_shrinks,occasional counts for half,0.913996
+district,today,one_type_shrinks,small counts for half,0.90093
+district,today,one_type_shrinks,medium counts for half,0.884527
+district,today,one_type_shrinks,polyclinic counts for half,0.919824
+district,today,one_type_shrinks,specialist_centre counts for half,0.918287
+district,today,one_type_shrinks,hospital_small counts for half,0.901842
+district,today,one_type_shrinks,hospital_medium counts for half,0.94056
+district,today,one_type_shrinks,hospital_large counts for half,0.931018
+district,best,rep_leaves,Rep A leaves,0.515277
+district,best,rep_leaves,Rep B leaves,0.480762
+district,best,rep_leaves,Rep C leaves,1.21709
+district,best,rep_leaves,Rep D leaves,0.516032
+district,best,rep_leaves,Rep E leaves,0.542625
+district,best,rep_leaves,Rep F leaves,0.238401
+district,best,new_rep_joins,A new rep joins,0.422746
+district,best,big_hospital_closes,A large hospital closes in Al Baraha,0.372745
+district,best,big_hospital_closes,A large hospital closes in Hor Al Anz East,0.372745
+district,best,big_hospital_closes,A large hospital closes in Al Garhoud,0.372745
+district,best,big_hospital_closes,A large hospital closes in Al Nahda First,0.338485
+district,best,big_hospital_closes,A large hospital closes in Al Twar Fifth,0.338485
+district,best,big_hospital_closes,A large hospital closes in Al Qusais Ind. Second,0.338485
+district,best,big_hospital_closes,A large hospital closes in Muhaisnah First,0.338485
+district,best,big_hospital_closes,A large hospital closes in Umm Hurair Second,0.338485
+district,best,big_hospital_closes,A large hospital closes in Oud Metha,0.338485
+district,best,big_hospital_closes,A large hospital closes in Al Bada',0.3933
+district,best,big_hospital_closes,A large hospital closes in Al Barsha Third,0.301713
+district,best,big_hospital_closes,A large hospital closes in Al Barsha South Second,0.301713
+district,best,big_hospital_closes,A large hospital closes in Al Barsha South Third,0.338485
+district,best,big_hospital_closes,A large hospital closes in Al Rowaiyah First,0.338485
+district,best,one_type_shrinks,occasional counts for half,0.330102
+district,best,one_type_shrinks,small counts for half,0.317025
+district,best,one_type_shrinks,medium counts for half,0.321776
+district,best,one_type_shrinks,polyclinic counts for half,0.416035
+district,best,one_type_shrinks,specialist_centre counts for half,0.343056
+district,best,one_type_shrinks,hospital_small counts for half,0.327398
+district,best,one_type_shrinks,hospital_medium counts for half,0.329208
+district,best,one_type_shrinks,hospital_large counts for half,0.37074
+district,safer,rep_leaves,Rep A leaves,0.515277
+district,safer,rep_leaves,Rep B leaves,0.480762
+district,safer,rep_leaves,Rep C leaves,1.21709
+district,safer,rep_leaves,Rep D leaves,0.516032
+district,safer,rep_leaves,Rep E leaves,0.542625
+district,safer,rep_leaves,Rep F leaves,0.238401
+district,safer,new_rep_joins,A new rep joins,0.422746
+district,safer,big_hospital_closes,A large hospital closes in Al Baraha,0.372745
+district,safer,big_hospital_closes,A large hospital closes in Hor Al Anz East,0.372745
+district,safer,big_hospital_closes,A large hospital closes in Al Garhoud,0.372745
+district,safer,big_hospital_closes,A large hospital closes in Al Nahda First,0.338485
+district,safer,big_hospital_closes,A large hospital closes in Al Twar Fifth,0.338485
+district,safer,big_hospital_closes,A large hospital closes in Al Qusais Ind. Second,0.338485
+district,safer,big_hospital_closes,A large hospital closes in Muhaisnah First,0.338485
+district,safer,big_hospital_closes,A large hospital closes in Umm Hurair Second,0.338485
+district,safer,big_hospital_closes,A large hospital closes in Oud Metha,0.338485
+district,safer,big_hospital_closes,A large hospital closes in Al Bada',0.3933
+district,safer,big_hospital_closes,A large hospital closes in Al Barsha Third,0.301713
+district,safer,big_hospital_closes,A large hospital closes in Al Barsha South Second,0.301713
+district,safer,big_hospital_closes,A large hospital closes in Al Barsha South Third,0.338485
+district,safer,big_hospital_closes,A large hospital closes in Al Rowaiyah First,0.338485
+district,safer,one_type_shrinks,occasional counts for half,0.330102
+district,safer,one_type_shrinks,small counts for half,0.317025
+district,safer,one_type_shrinks,medium counts for half,0.321776
+district,safer,one_type_shrinks,polyclinic counts for half,0.416035
+district,safer,one_type_shrinks,specialist_centre counts for half,0.343056
+district,safer,one_type_shrinks,hospital_small counts for half,0.327398
+district,safer,one_type_shrinks,hospital_medium counts for half,0.329208
+district,safer,one_type_shrinks,hospital_large counts for half,0.37074
+nearest,today,rep_leaves,Rep A leaves,0.757261
+nearest,today,rep_leaves,Rep B leaves,1.26367
+nearest,today,rep_leaves,Rep C leaves,1.26367
+nearest,today,rep_leaves,Rep D leaves,1.24312
+nearest,today,rep_leaves,Rep E leaves,1.24312
+nearest,today,rep_leaves,Rep F leaves,1.26367
+nearest,today,new_rep_joins,A new rep joins,0.533648
+nearest,today,big_hospital_closes,A large hospital closes in Al Baraha,1.47545
+nearest,today,big_hospital_closes,A large hospital closes in Hor Al Anz East,1.47545
+nearest,today,big_hospital_closes,A large hospital closes in Al Garhoud,1.47545
+nearest,today,big_hospital_closes,A large hospital closes in Al Nahda First,1.47545
+nearest,today,big_hospital_closes,A large hospital closes in Al Twar Fifth,1.53026
+nearest,today,big_hospital_closes,A large hospital closes in Al Qusais Ind. Second,1.53026
+nearest,today,big_hospital_closes,A large hospital closes in Muhaisnah First,1.53026
+nearest,today,big_hospital_closes,A large hospital closes in Umm Hurair Second,1.47545
+nearest,today,big_hospital_closes,A large hospital closes in Oud Metha,1.47545
+nearest,today,big_hospital_closes,A large hospital closes in Al Bada',1.58508
+nearest,today,big_hospital_closes,A large hospital closes in Al Barsha Third,1.53026
+nearest,today,big_hospital_closes,A large hospital closes in Al Barsha South Second,1.53026
+nearest,today,big_hospital_closes,A large hospital closes in Al Barsha South Third,1.53026
+nearest,today,big_hospital_closes,A large hospital closes in Al Rowaiyah First,1.53026
+nearest,today,one_type_shrinks,occasional counts for half,1.51956
+nearest,today,one_type_shrinks,small counts for half,1.53009
+nearest,today,one_type_shrinks,medium counts for half,1.50462
+nearest,today,one_type_shrinks,polyclinic counts for half,1.71938
+nearest,today,one_type_shrinks,specialist_centre counts for half,1.50694
+nearest,today,one_type_shrinks,hospital_small counts for half,1.52187
+nearest,today,one_type_shrinks,hospital_medium counts for half,1.47363
+nearest,today,one_type_shrinks,hospital_large counts for half,1.40744
+nearest,best,rep_leaves,Rep A leaves,0.711052
+nearest,best,rep_leaves,Rep B leaves,0.176349
+nearest,best,rep_leaves,Rep C leaves,0.768201
+nearest,best,rep_leaves,Rep D leaves,0.751603
+nearest,best,rep_leaves,Rep E leaves,0.61524
+nearest,best,rep_leaves,Rep F leaves,0.78461
+nearest,best,new_rep_joins,A new rep joins,0.49536
+nearest,best,big_hospital_closes,A large hospital closes in Al Baraha,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Hor Al Anz East,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Al Garhoud,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Al Nahda First,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Al Twar Fifth,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Al Qusais Ind. Second,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Muhaisnah First,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Umm Hurair Second,0.593376
+nearest,best,big_hospital_closes,A large hospital closes in Oud Metha,0.593376
+nearest,best,big_hospital_closes,A large hospital closes in Al Bada',0.593376
+nearest,best,big_hospital_closes,A large hospital closes in Al Barsha Third,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Al Barsha South Second,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Al Barsha South Third,0.642254
+nearest,best,big_hospital_closes,A large hospital closes in Al Rowaiyah First,0.642254
+nearest,best,one_type_shrinks,occasional counts for half,0.645147
+nearest,best,one_type_shrinks,small counts for half,0.699119
+nearest,best,one_type_shrinks,medium counts for half,0.653029
+nearest,best,one_type_shrinks,polyclinic counts for half,0.655989
+nearest,best,one_type_shrinks,specialist_centre counts for half,0.6
+nearest,best,one_type_shrinks,hospital_small counts for half,0.633615
+nearest,best,one_type_shrinks,hospital_medium counts for half,0.693417
+nearest,best,one_type_shrinks,hospital_large counts for half,0.548754
+nearest,safer,rep_leaves,Rep A leaves,0.711052
+nearest,safer,rep_leaves,Rep B leaves,0.176349
+nearest,safer,rep_leaves,Rep C leaves,0.768201
+nearest,safer,rep_leaves,Rep D leaves,0.751603
+nearest,safer,rep_leaves,Rep E leaves,0.61524
+nearest,safer,rep_leaves,Rep F leaves,0.78461
+nearest,safer,new_rep_joins,A new rep joins,0.49536
+nearest,safer,big_hospital_closes,A large hospital closes in Al Baraha,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Hor Al Anz East,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Al Garhoud,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Al Nahda First,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Al Twar Fifth,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Al Qusais Ind. Second,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Muhaisnah First,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Umm Hurair Second,0.593376
+nearest,safer,big_hospital_closes,A large hospital closes in Oud Metha,0.593376
+nearest,safer,big_hospital_closes,A large hospital closes in Al Bada',0.593376
+nearest,safer,big_hospital_closes,A large hospital closes in Al Barsha Third,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Al Barsha South Second,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Al Barsha South Third,0.642254
+nearest,safer,big_hospital_closes,A large hospital closes in Al Rowaiyah First,0.642254
+nearest,safer,one_type_shrinks,occasional counts for half,0.645147
+nearest,safer,one_type_shrinks,small counts for half,0.699119
+nearest,safer,one_type_shrinks,medium counts for half,0.653029
+nearest,safer,one_type_shrinks,polyclinic counts for half,0.655989
+nearest,safer,one_type_shrinks,specialist_centre counts for half,0.6
+nearest,safer,one_type_shrinks,hospital_small counts for half,0.633615
+nearest,safer,one_type_shrinks,hospital_medium counts for half,0.693417
+nearest,safer,one_type_shrinks,hospital_large counts for half,0.548754
+equal,today,rep_leaves,Rep A leaves,0.598453
+equal,today,rep_leaves,Rep B leaves,0.410223
+equal,today,rep_leaves,Rep C leaves,0.752358
+equal,today,rep_leaves,Rep D leaves,0.729347
+equal,today,rep_leaves,Rep E leaves,0.557337
+equal,today,rep_leaves,Rep F leaves,0.633346
+equal,today,new_rep_joins,A new rep joins,0.52467
+equal,today,big_hospital_closes,A large hospital closes in Al Baraha,0.620099
+equal,today,big_hospital_closes,A large hospital closes in Hor Al Anz East,0.620099
+equal,today,big_hospital_closes,A large hospital closes in Al Garhoud,0.674914
+equal,today,big_hospital_closes,A large hospital closes in Al Nahda First,0.620099
+equal,today,big_hospital_closes,A large hospital closes in Al Twar Fifth,0.674914
+equal,today,big_hospital_closes,A large hospital closes in Al Qusais Ind. Second,0.674914
+equal,today,big_hospital_closes,A large hospital closes in Muhaisnah First,0.674914
+equal,today,big_hospital_closes,A large hospital closes in Umm Hurair Second,0.620099
+equal,today,big_hospital_closes,A large hospital closes in Oud Metha,0.620099
+equal,today,big_hospital_closes,A large hospital closes in Al Bada',0.674914
+equal,today,big_hospital_closes,A large hospital closes in Al Barsha Third,0.674914
+equal,today,big_hospital_closes,A large hospital closes in Al Barsha South Second,0.674914
+equal,today,big_hospital_closes,A large hospital closes in Al Barsha South Third,0.674914
+equal,today,big_hospital_closes,A large hospital closes in Al Rowaiyah First,0.674914
+equal,today,one_type_shrinks,occasional counts for half,0.677427
+equal,today,one_type_shrinks,small counts for half,0.72774
+equal,today,one_type_shrinks,medium counts for half,0.674591
+equal,today,one_type_shrinks,polyclinic counts for half,0.779994
+equal,today,one_type_shrinks,specialist_centre counts for half,0.637731
+equal,today,one_type_shrinks,hospital_small counts for half,0.666539
+equal,today,one_type_shrinks,hospital_medium counts for half,0.713047
+equal,today,one_type_shrinks,hospital_large counts for half,0.48917
+equal,best,rep_leaves,Rep A leaves,0.530743
+equal,best,rep_leaves,Rep B leaves,0.290268
+equal,best,rep_leaves,Rep C leaves,0.659185
+equal,best,rep_leaves,Rep D leaves,0.612976
+equal,best,rep_leaves,Rep E leaves,0.321954
+equal,best,rep_leaves,Rep F leaves,0.48774
+equal,best,new_rep_joins,A new rep joins,0.190909
+equal,best,big_hospital_closes,A large hospital closes in Al Baraha,0.195737
+equal,best,big_hospital_closes,A large hospital closes in Hor Al Anz East,0.195737
+equal,best,big_hospital_closes,A large hospital closes in Al Garhoud,0.198706
+equal,best,big_hospital_closes,A large hospital closes in Al Nahda First,0.195737
+equal,best,big_hospital_closes,A large hospital closes in Al Twar Fifth,0.198706
+equal,best,big_hospital_closes,A large hospital closes in Al Qusais Ind. Second,0.198706
+equal,best,big_hospital_closes,A large hospital closes in Muhaisnah First,0.198706
+equal,best,big_hospital_closes,A large hospital closes in Umm Hurair Second,0.195737
+equal,best,big_hospital_closes,A large hospital closes in Oud Metha,0.198706
+equal,best,big_hospital_closes,A large hospital closes in Al Bada',0.198706
+equal,best,big_hospital_closes,A large hospital closes in Al Barsha Third,0.253521
+equal,best,big_hospital_closes,A large hospital closes in Al Barsha South Second,0.253521
+equal,best,big_hospital_closes,A large hospital closes in Al Barsha South Third,0.253521
+equal,best,big_hospital_closes,A large hospital closes in Al Rowaiyah First,0.253521
+equal,best,one_type_shrinks,occasional counts for half,0.204175
+equal,best,one_type_shrinks,small counts for half,0.24046
+equal,best,one_type_shrinks,medium counts for half,0.217992
+equal,best,one_type_shrinks,polyclinic counts for half,0.296058
+equal,best,one_type_shrinks,specialist_centre counts for half,0.196065
+equal,best,one_type_shrinks,hospital_small counts for half,0.248657
+equal,best,one_type_shrinks,hospital_medium counts for half,0.208356
+equal,best,one_type_shrinks,hospital_large counts for half,0.268982
+equal,safer,rep_leaves,Rep A leaves,0.530743
+equal,safer,rep_leaves,Rep B leaves,0.290268
+equal,safer,rep_leaves,Rep C leaves,0.659185
+equal,safer,rep_leaves,Rep D leaves,0.612976
+equal,safer,rep_leaves,Rep E leaves,0.321954
+equal,safer,rep_leaves,Rep F leaves,0.48774
+equal,safer,new_rep_joins,A new rep joins,0.190909
+equal,safer,big_hospital_closes,A large hospital closes in Al Baraha,0.195737
+equal,safer,big_hospital_closes,A large hospital closes in Hor Al Anz East,0.195737
+equal,safer,big_hospital_closes,A large hospital closes in Al Garhoud,0.198706
+equal,safer,big_hospital_closes,A large hospital closes in Al Nahda First,0.195737
+equal,safer,big_hospital_closes,A large hospital closes in Al Twar Fifth,0.198706
+equal,safer,big_hospital_closes,A large hospital closes in Al Qusais Ind. Second,0.198706
+equal,safer,big_hospital_closes,A large hospital closes in Muhaisnah First,0.198706
+equal,safer,big_hospital_closes,A large hospital closes in Umm Hurair Second,0.195737
+equal,safer,big_hospital_closes,A large hospital closes in Oud Metha,0.198706
+equal,safer,big_hospital_closes,A large hospital closes in Al Bada',0.198706
+equal,safer,big_hospital_closes,A large hospital closes in Al Barsha Third,0.253521
+equal,safer,big_hospital_closes,A large hospital closes in Al Barsha South Second,0.253521
+equal,safer,big_hospital_closes,A large hospital closes in Al Barsha South Third,0.253521
+equal,safer,big_hospital_closes,A large hospital closes in Al Rowaiyah First,0.253521
+equal,safer,one_type_shrinks,occasional counts for half,0.204175
+equal,safer,one_type_shrinks,small counts for half,0.24046
+equal,safer,one_type_shrinks,medium counts for half,0.217992
+equal,safer,one_type_shrinks,polyclinic counts for half,0.296058
+equal,safer,one_type_shrinks,specialist_centre counts for half,0.196065
+equal,safer,one_type_shrinks,hospital_small counts for half,0.248657
+equal,safer,one_type_shrinks,hospital_medium counts for half,0.208356
+equal,safer,one_type_shrinks,hospital_large counts for half,0.268982
