@@ -154,7 +154,21 @@ def summarise(improvements: list[dict[int, float]]) -> dict:
     }
 
 
+def save_histogram() -> None:
+    """How many sampled plans have each size of gap, for the chart."""
+    edges = np.arange(0, 6.05, 0.1)
+    rows = []
+    for limit in (MAIN_LIMIT, STRICT_LIMIT):
+        counts, _ = np.histogram(sampled_gaps(limit), edges)
+        rows += [
+            {"limit": limit, "gap_from": round(float(low), 1), "plans": int(count)}
+            for low, count in zip(edges, counts)
+        ]
+    pd.DataFrame(rows).to_csv(RESULTS / "histogram.csv", index=False, lineterminator="\n")
+
+
 def main() -> None:
+    save_histogram()
     names = list(PLAN_NAMES)
     with ProcessPoolExecutor() as pool:
         found = list(pool.map(suggest_for_plan, names))

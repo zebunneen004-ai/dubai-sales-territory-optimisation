@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dubai Territory Fairness</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --plane: #f9f9f9; --card: #ffffff; --ink: #191919; --soft: #5f5f5f; --line: #e2e2e2;
+  --accent: #257de0; --bar: #9dc8f7;
+  --low2: #dc5c5d; --low1: #f4b3b3; --mid: #dedede; --high1: #9dc8f7; --high2: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --plane: #0f0f0f; --card: #191919; --ink: #efefef; --soft: #a8a8a8; --line: #333333;
+    --accent: #338ced; --bar: #1b5394;
+    --low2: #d9595b; --low1: #7a3a3b; --mid: #4a4a4a; --high1: #1f5793; --high2: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 36px 20px 64px; }
+h1 { font-size: clamp(27px, 5vw, 42px); line-height: 1.15; margin: 6px 0 14px; letter-spacing: -0.02em; max-width: 21em; }
+h2 { font-size: 23px; line-height: 1.25; margin: 52px 0 8px; letter-spacing: -0.01em; }
+h3 { font-size: 17px; margin: 0 0 4px; }
+p { max-width: 44em; margin: 8px 0; }
+.lead { font-size: 20px; }
+.soft, figcaption, .key { color: var(--soft); font-size: 15px; }
+.badge { display: inline-block; font-size: 14px; color: var(--soft); border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; background: var(--card); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin: 18px 0; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin: 18px 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 0; min-width: 0; }
+.big { font-size: 46px; font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; }
+svg { display: block; width: 100%; height: auto; }
+svg.hidden { position: absolute; width: 0; height: 0; }
+.low2 { fill: var(--low2); } .low1 { fill: var(--low1); } .mid { fill: var(--mid); } .high1 { fill: var(--high1); } .high2 { fill: var(--high2); }
+.map use { stroke: var(--card); stroke-width: .6; }
+.map .border { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; pointer-events: none; }
+.map use.moved { fill: none; stroke: var(--ink); stroke-width: 3.4; pointer-events: none; }
+.tag { pointer-events: none; } .tag rect { fill: var(--card); stroke: var(--ink); stroke-width: 1; }
+.tag text { fill: var(--ink); font-size: 13.5px; text-anchor: middle; } .strong { font-weight: 700; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; }
+.key i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.bar { fill: var(--bar); } .hit { fill: transparent; } g:hover > .bar { fill: var(--accent); }
+.axis { stroke: var(--soft); } .grid { stroke: var(--line); }
+.marker { stroke: var(--ink); stroke-width: 1.8; }
+.note { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.tick { fill: var(--soft); font-size: 12px; text-anchor: middle; } .tick.side { text-anchor: end; }
+svg.small { max-width: 560px; margin: 14px 0; }
+.run { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; opacity: .75; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15.5px; }
+th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--soft); font-size: 14px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 13px 18px; margin: 12px 0; }
+summary { cursor: pointer; font-weight: 600; } details[open] summary { margin-bottom: 8px; }
+li { margin: 6px 0; max-width: 46em; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--plane); padding: 7px 11px; border-radius: 8px; font-size: 14px; line-height: 1.35; opacity: 0; max-width: 240px; z-index: 5; }
+#tip b { display: block; }
+</style>
+</head>
+<body>
+$map_definitions
+<main>
+$body
+</main>
+<div id="tip" role="status"></div>
+<script>
+const tip = document.getElementById("tip");
+function show(event) {
+  const mark = event.target.closest("[data-tip]");
+  if (!mark) { tip.style.opacity = 0; return; }
+  const [first, second] = mark.dataset.tip.split("|");
+  const strong = document.createElement("b");
+  strong.textContent = first;
+  tip.replaceChildren(strong, second || "");
+  tip.style.opacity = 1;
+  tip.style.left = Math.max(8, Math.min(event.clientX + 14, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = Math.max(8, event.clientY - tip.offsetHeight - 12) + "px";
+}
+addEventListener("pointermove", show);
+addEventListener("pointerdown", show);
+addEventListener("scroll", () => { tip.style.opacity = 0; }, { passive: true });
+</script>
+</body>
+</html>

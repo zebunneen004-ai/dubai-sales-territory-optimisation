@@ -126,10 +126,14 @@ def build_database(raw: Path = RAW, target: Path = DATABASE) -> Path:
     return target
 
 
-if __name__ == "__main__":
+def main() -> None:
     build_database()
     with duckdb.connect(str(DATABASE), read_only=True) as connection:
         print(run_query(connection, "05_data_checks.sql").to_string(index=False))
         totals = run_query(connection, "02_territory_totals.sql")
         print(totals[["plan_id", "rep", "lives_in", "areas", "clinics"]].to_string(index=False))
     print(f"Built {DATABASE}. Plans: {', '.join(PLAN_NAMES.values())}.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,38 @@
+"""Rebuild everything with one command.
+
+python -m territory           start from the raw files, or from data/study if they are not here
+python -m territory --reuse   keep the plans already sampled, which saves most of the time
+"""
+
+import sys
+import time
+
+from territory import data_report, database, rank, report, suggest
+from territory.example import analyse_example
+from territory.paths import BUILT, RAW
+from territory.study import export_study
+
+
+def step(name: str, work) -> None:
+    print(f"\n=== {name}", flush=True)
+    started = time.perf_counter()
+    work()
+    print(f"=== done in {time.perf_counter() - started:.0f} seconds", flush=True)
+
+
+def rebuild(reuse: bool) -> None:
+    BUILT.mkdir(parents=True, exist_ok=True)
+    if any(RAW.glob("*.csv")) and any(RAW.glob("*.kml")):
+        step("Data report", data_report.main)
+        step("Database", database.main)
+        step("Counts per community", export_study)
+    else:
+        print("The raw files are not in data/raw, so this uses the saved counts in data/study.")
+    step("The 12-area example", lambda: print(analyse_example()))
+    step("Ranking against sampled plans", lambda: rank.main(reuse))
+    step("Suggested moves", suggest.main)
+    step("Page, memo and results", report.main)
+
+
+if __name__ == "__main__":
+    rebuild(reuse="--reuse" in sys.argv)

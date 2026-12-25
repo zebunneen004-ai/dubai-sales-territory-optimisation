@@ -75,9 +75,13 @@ def count_everything() -> dict:
     }
 
 
-if __name__ == "__main__":
+def main() -> None:
     numbers = count_everything()
     RESULTS.mkdir(exist_ok=True)
     text = json.dumps(numbers, indent=2, ensure_ascii=False)
     (RESULTS / "data_report.json").write_text(text + "\n", encoding="utf-8")
     print(text)
+
+
+if __name__ == "__main__":
+    main()
