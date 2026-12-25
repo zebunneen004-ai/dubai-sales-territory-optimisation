@@ -1,9 +1,11 @@
 """Rank the everyday plans against the sampled ones, and check the sampling is sound.
 
-Run it with:  python -m territory.rank
+Run it with:  python -m territory.rank          (about 10 minutes)
+         or:  python -m territory.rank --reuse  (keeps the samples already drawn)
 """
 
 import json
+import sys
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -77,8 +79,10 @@ def broken_plans(run: SampleRun, study: Study, reps: int, limit: float) -> int:
     return int(outside.sum()) + in_pieces
 
 
-def rank_setting(study: Study, reps: int, limit: float) -> tuple[list[dict], list[dict]]:
+def rank_setting(setting: tuple[int, float]) -> tuple[list[dict], list[dict]]:
     """Rank all three plans in one setting, with every version of potential and both measures."""
+    reps, limit = setting
+    study = load_study()
     runs = [load_run(reps, limit, seed) for seed in SEEDS]
     rows, settling = [], []
     for version in VERSIONS:
@@ -135,23 +139,22 @@ def _same_seed_twice(_: int) -> bool:
     return bool((again.labels == load_run(6, MAIN_LIMIT, SEEDS[0]).labels).all())
 
 
-def main() -> None:
+def main(reuse: bool = False) -> None:
+    """Draw the samples, check them and rank the plans. reuse=True keeps saved samples."""
     SAMPLES.mkdir(parents=True, exist_ok=True)
     RESULTS.mkdir(exist_ok=True)
-    study = load_study()
     tasks = [(reps, limit, seed) for reps, limit in SETTINGS for seed in SEEDS]
     with ProcessPoolExecutor() as pool:
-        list(pool.map(_run_and_save, tasks))
+        if not reuse:
+            list(pool.map(_run_and_save, tasks))
+        small_maps = pool.map(_check_map, SMALL_MAPS)
+        repeatable = pool.map(_same_seed_twice, [0])
         broken = list(pool.map(_check_run, tasks))
-        small_maps = list(pool.map(_check_map, SMALL_MAPS))
-        repeatable = next(pool.map(_same_seed_twice, [0]))
+        ranked = list(pool.map(rank_setting, SETTINGS))
+        small_maps, repeatable = list(small_maps), next(repeatable)
 
-    rows, settling = [], []
-    for reps, limit in SETTINGS:
-        new_rows, new_settling = rank_setting(study, reps, limit)
-        rows += new_rows
-        settling += new_settling
-    ranking = pd.DataFrame(rows)
+    ranking = pd.DataFrame([row for rows, _ in ranked for row in rows])
+    settling = [row for _, rows in ranked for row in rows]
     ranking.to_csv(RESULTS / "ranking.csv", index=False, float_format="%.6g", lineterminator="\n")
     pd.DataFrame(settling).to_csv(
         RESULTS / "settling.csv", index=False, float_format="%.6g", lineterminator="\n"
@@ -176,4 +179,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(reuse="--reuse" in sys.argv)

@@ -1,0 +1,56 @@
+{
+  "small_maps": [
+    {
+      "map": "Map 1: the 12-area example",
+      "plans": 159,
+      "exact": 0.8176100628930818,
+      "sampled": 0.810655,
+      "runs": [
+        0.8062,
+        0.81366,
+        0.8123,
+        0.81046
+      ],
+      "difference": -0.006955062893081787
+    },
+    {
+      "map": "Map 2: 16 areas, 4 reps",
+      "plans": 1953,
+      "exact": 0.5263696876600102,
+      "sampled": 0.536035,
+      "runs": [
+        0.53276,
+        0.54038,
+        0.53398,
+        0.53702
+      ],
+      "difference": 0.009665312339989796
+    },
+    {
+      "map": "Map 3: 15 areas, 3 reps",
+      "plans": 390,
+      "exact": 0.1,
+      "sampled": 0.07569,
+      "runs": [
+        0.07328,
+        0.0775,
+        0.07604,
+        0.07594
+      ],
+      "difference": -0.024310000000000012
+    }
+  ],
+  "small_maps_pass": [
+    true,
+    true,
+    true
+  ],
+  "largest_difference_between_runs": 0.017500000000000016,
+  "runs_agree_pass": true,
+  "smallest_effective_sample_size": 6080.382008818107,
+  "effective_sample_size_pass": true,
+  "same_seed_same_result_pass": true,
+  "plans_checked": 1200000,
+  "plans_breaking_a_rule": 0,
+  "no_broken_plans_pass": true
+}
