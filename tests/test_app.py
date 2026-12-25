@@ -83,7 +83,8 @@ def test_a_locked_area_never_moves():
         assert not locked & {area for area, _ in answer.fix.change}
 
 
-def test_suggestions_never_break_a_rule_on_100_random_plans():
+@pytest.mark.parametrize("quarter", range(4))  # so the parts can run side by side
+def test_suggestions_never_break_a_rule_on_100_random_plans(quarter):
     from territory.sample import sample_plans
     from territory.local_search import search
 
@@ -93,6 +94,8 @@ def test_suggestions_never_break_a_rule_on_100_random_plans():
         plan = dict(zip(run.areas, map(int, run.labels[number * 10])))
         case = with_plan(CASE, plan)
         locked = frozenset(int(a) for a in dice.choice(run.areas, 30, replace=False))
+        if number % 4 != quarter:
+            continue
         for fix in search(case.city(STUDY, locked), plan, 4):
             assert not rules_broken(STUDY, case, fix.plan, locked)
 

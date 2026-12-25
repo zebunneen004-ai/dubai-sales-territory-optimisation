@@ -33,7 +33,10 @@ def random_factors(error: float, shape: tuple, dice: np.random.Generator) -> np.
 
 
 def made_up_truths(study: Study, kind: str, error: float, count: int, dice: np.random.Generator) -> np.ndarray:
-    """Potential of every area in many versions of the truth. One row for each version."""
+    """Potential of every area in many versions of the truth. One row for each version.
+
+    kind "all" puts the three kinds of error on top of each other.
+    """
     areas = sorted(study.graph)
     column = {area: number for number, area in enumerate(areas)}
     counts = study.counts[(study.counts["status"] == "FAC_ACT") & study.counts["area_id"].isin(column)]
@@ -41,14 +44,15 @@ def made_up_truths(study: Study, kind: str, error: float, count: int, dice: np.r
     clinics = counts["clinics"].to_numpy()
     weight = counts["size_group"].map(read_weights()["main"]).to_numpy()
 
-    if kind == "separate":
+    value = np.tile(clinics * weight, (count, 1))
+    if kind in ("separate", "all"):
         each = random_factors(error, (count, clinics.sum()), dice)
         starts = np.concatenate([[0], np.cumsum(clinics)[:-1]])
         value = np.add.reduceat(each, starts, axis=1) * weight
-    else:
-        group = counts["area_id"] // 10 if kind == "district" else counts["size_group"]
-        number, names = pd.factorize(group, sort=True)
-        value = random_factors(error, (count, len(names)), dice)[:, number] * clinics * weight
+    for shared, group in (("district", counts["area_id"] // 10), ("type", counts["size_group"])):
+        if kind in (shared, "all"):
+            number, names = pd.factorize(group, sort=True)
+            value = random_factors(error, (count, len(names)), dice)[:, number] * value
     truths = np.zeros((count, len(areas)))
     np.add.at(truths.T, place, value.T)
     return truths

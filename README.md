@@ -4,21 +4,22 @@
 
 ![Dubai split between six reps, now and after five moves](docs/maps.svg)
 
-In this example Rep C has 2.3 times the potential of Rep B. **Moving five areas cuts that gap by 63%.** 328 clinics get a new rep, 7% of the total, and the average trip gets slightly shorter.
+In this example Rep C has 2.3 times the potential of Rep B. **Moving five areas cuts that gap by 63%.** 328 clinics get a new rep, 7% of the total. "Smallest" here means the fewest areas. Moving seven smaller areas does almost as well with 200 clinics.
 
-[One-page memo](docs/memo.md) · [All results](docs/results.md) · [Limits](docs/limits.md) · [Results page](docs/index.html) (download it and open it in a browser)
+[One-page memo](docs/memo.md) · [All results](docs/results.md) · [Limits](docs/limits.md) · [AI reviews](docs/ai_reviews.md) · [Results page](docs/index.html) (download it and open it in a browser)
 
 | | |
 |---|---|
 | **Real** | 4,632 licensed clinics and 224 community shapes from Dubai's open data |
-| **Estimated** | Potential. Each clinic type has a weight we chose. Dubai adds up to 1,000 points, not money |
+| **Estimated** | Potential. Each clinic type has a weight I chose. Dubai adds up to 1,000 points, not money |
 | **Made up** | The company, its reps, where they live and the plan |
 
 ## How sure is it?
 
-- **The 63% depends on our estimates.** With other clinic weights, the same moves cut the gap by 38% to 66%.
-- **Under our estimates and rules, no plan within five moves is fairer.** A solver proved it.
-- **Is the plan unusual?** That depends on how uneven a workload you accept. We drew 200,000 other plans under each of two rules. If uneven workloads are fine, this plan is less fair than 1% of them, so it looks fine. If each rep must be within 25% of the average number of clinics, it is less fair than 96%, and it breaks that rule itself. After the moves Rep C is still 31% away.
+- **The 63% depends on my estimates.** With other clinic weights, the same moves cut the gap by 38% to 66%.
+- **Under my estimates and rules, no plan within five moves is fairer.** A solver proved it.
+- **It mostly survives wrong estimates.** In at least 98% of made-up cases with one kind of error, the moves still helped. With every kind of error at once, at 50%, that fell to 87%.
+- **Is the plan unusual?** That depends on how uneven a workload you accept. I drew 200,000 other plans under each of two rules. If uneven workloads are fine, this plan is less fair than 1% of them, so it looks fine, but that rule is generous. If each rep must be within 25% of the average number of clinics, it is less fair than 96%, and it breaks that rule itself. After the moves Rep C is still 31% away.
 - **Three checks missed their pass mark,** and harder versions of a fourth missed too. The marks were written down first. See the [results](docs/results.md) and the [app checks](docs/app_checks.md).
 - It can't show that a fairer plan earns more money.
 

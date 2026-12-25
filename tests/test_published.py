@@ -35,9 +35,22 @@ def test_readme_numbers_match_the_results(facts):
         f"less fair than {percent(facts['strict'])}",
         f"by {facts['least_cut']:.0%} to {facts['most_cut']:.0%}",
         f"{facts['data']['active_clinics']:,}",
+        f"with {facts['fewer_clinics']['clinics_moved']} clinics",
+        f"at 50%, that fell to {next(r for r in facts['reviews']['every_error_at_once'] if r['plan'] == 'district' and r['error'] == 0.5)['fairer_than_today']:.0%}",
         f"{facts['data']['placed_share']:.1%}",
     ):
         assert number in readme, number
+
+
+def test_published_words_fit_the_reviews(facts):
+    """The page once said "80% at most" about a level that 1 case in 10 goes above."""
+    page, memo, write_up = page_body(facts), memo_text(facts), results_text(facts)
+    assert "at most" not in page.split("Does it still help")[1].split("<h2>")[0]
+    assert "1 case in 10 was still above" in page
+    assert "fail under two of them" in write_up
+    assert facts["reviews"]["one_more_move"]["stopping_point_proven"]
+    for text_now in (page, memo):
+        assert "seven areas with 200 clinics" in text_now and "526 clinics to 854" in text_now
 
 
 @pytest.mark.parametrize(

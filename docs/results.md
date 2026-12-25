@@ -37,7 +37,14 @@ The three small maps in the first line give every area the same work and use a 2
 | 16 areas, 4 reps, seed 1 | 25% | 289 | 20% | 19% | -1 |
 | 16 areas, 4 reps, seed 2 | 25% | 448 | 32% | 27% | -5 |
 
-So a rank compares a plan with the plans this method draws, not with all valid plans.
+Then we made random 12-area maps with uneven work, each with a plan picked at random. No pass mark, because we knew what to expect.
+
+| Rule | Random maps | Sampled rank too low in | Off by more than 3 points in | Typical miss | Worst miss |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 85% | 40 | 98% | 80% | 7.0 points | 22 points |
+| 25% | 40 | 62% | 52% | 3.9 points | 17 points |
+
+The reason is known. The method draws a plan more often when its territories can be linked up in more ways, which favours compact shapes. Allowing for that cuts the typical miss under the loose rule from 7.0 points to 0.4, but we can only do it on small maps. Under the loose rule the sampled rank was too low on 98% of these maps, so our Dubai ranks there are probably too low as well. Under the strict rule it was too low on 62%, so we can't say which way those are off. So a rank compares a plan with the plans this method draws, not with all valid plans.
 
 ## Stage 1: how each plan ranks
 
@@ -50,7 +57,17 @@ Six reps. The two rule columns give the share of sampled plans with a smaller ga
 | Equal clinics | 67% | under 1% | 61% | 5 moves | 20% | 358 |
 
 - The rank depends mostly on how uneven a workload you would accept. That is the main finding.
-- The loose rule was fixed in writing before any ranking. It is generous: 79% of the plans sampled under it share out clinics less evenly than By city district.
+- The loose rule was fixed in writing before any ranking. It is generous: 79% of the plans sampled under it share out clinics less evenly than By city district. Counting only the more even ones changes the rank a lot (added after a review):
+
+| Only count sampled plans where every rep is within | Less fair than | Plans left |
+| --- | ---: | ---: |
+| 85% of the average | 1% | 200,000 |
+| 75% of the average | 5% | 41,713 |
+| 65% of the average | 15% | 11,754 |
+| 55% of the average | 35% | 3,334 |
+| 45% of the average | 64% | 951 |
+
+- By city district breaks the strict rule. One rep has 75% more clinics than average, so the 96% compares it with a group it could never be in. Among sampled plans about as uneven as itself, under 1% are fairer.
 - The estimates matter too. This is the most each rank moves, in points, when the weights change:
 
 |  | By city district | Nearest rep | Equal clinics |
@@ -92,6 +109,9 @@ For two of the three plans both ways gave the same moves. For Nearest rep with t
 This is By city district. All three plans are in `results/tradeoff.csv`.
 
 - Over 2 to 10 moves and three plans, the best plan's gap is 22% smaller than the simple fix's (median 26%). In plain gap that is 10 points on average.
+- Most of that comes from long lists of moves: 12% for 2 to 5 moves, 31% for 6 to 10. For By city district at 5 moves it is 11%.
+- The solver never beat our own quick search on these plans. What it added is proof. "Proven" means under our weights, the 85% limit and territories in one piece.
+- To check our stopping point we gave the solver up to 15 minutes on six moves. Going on would need a gap of 29.0% or less. The solver showed that nothing below 31.5% is possible, so the stopping point is proven. The rule looks only one move ahead. Going to eight moves would cut the gap to 18%, for 119 more clinics.
 - 15 of 30 answers are proven best. The rest ran out of the 120 seconds we allowed.
 
 ### The recommended moves under other estimates
@@ -105,7 +125,7 @@ This is By city district. All three plans are in `results/tradeoff.csv`.
 | No clinic above a small hospital | 97% | 42% | 57% |
 | Clinics with the unexplained status added | 94% | 32% | 66% |
 
-With these estimates the moves cut the gap for By city district and Nearest rep every time. For Equal clinics they do not: if every clinic is worth the same, that plan is already nearly even and the moves make it worse (13% to 41%). All of it is in `results/fix_other_weights.csv`.
+With these estimates the moves cut the gap for By city district and Nearest rep every time. **For Equal clinics they fail under two of them, and make the plan less fair:** "Every clinic the same (side check)" (13% to 41%) and "Hospitals over 100 beds left out" (28% to 36%). All of it is in `results/fix_other_weights.csv`.
 
 ### If only so many clinics may change rep
 
@@ -153,6 +173,17 @@ By city district, when something changes. There was no pass mark for these.
 | The worst single large hospital closes | 98% | 39% |
 | Large hospitals are worth half as much | 93% | 37% |
 | Small clinics and pharmacies are worth half as much | 90% | 32% |
+
+All three kinds of error on top of each other, added after a review, so with no pass mark:
+
+| Plan | All three errors at once | Today, typical | After, typical | After, bad case | Fairer than today |
+| --- | --- | ---: | ---: | ---: | ---: |
+| By city district | 30% each | 98% | 58% | 82% | 97% |
+| Nearest rep | 30% each | 157% | 74% | 101% | over 99% |
+| Equal clinics | 30% each | 72% | 43% | 64% | 91% |
+| By city district | 50% each | 112% | 81% | 117% | 87% |
+| Nearest rep | 50% each | 158% | 87% | 130% | 98% |
+| Equal clinics | 50% each | 84% | 62% | 100% | 77% |
 
 - Across all three plans and nine settings, the moves made the plan fairer in at least 92% of cases.
 - When a new rep joins, the moves bring no benefit here: the gap is 42% with them and 41% without.

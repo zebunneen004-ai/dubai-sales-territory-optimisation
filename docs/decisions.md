@@ -55,7 +55,7 @@ An AI reviewer that had not written the code looked for faults. What changed is 
 |---|---|---|
 | 23 | Keep the sampling method, and say plainly what its lean means | Changing the method after seeing the results is not allowed, and no simple method draws all valid plans evenly on a map this size |
 | 24 | Keep the pass for the first three small maps, and add the harder maps beside it as a miss | The pass was real for the check as written. The new check is labelled as added later |
-| 25 | Our 2,000 random 12-area maps give 58% wins with three moves. The project brief had 68% | The random numbers are drawn differently (we use whole numbers from 1 to 9). A separate full listing by the reviewer gave 58.5% |
+| 25 | Our 2,000 random 12-area maps give 58% wins with three moves. The project plan, written before this code, quoted 68% | The random numbers are drawn differently (we use whole numbers from 1 to 9). A separate full listing by the reviewer gave 58.5% |
 | 26 | The run-to-run mark of 2 points says little for ranks near 0% or 100% | Only Nearest rep really tests it. We left the mark as written |
 
 ## Stage 3
@@ -84,3 +84,14 @@ An AI reviewer that had not written the code looked for faults. What changed is 
 | 41 | The app says "don't use the result" when over 5% of the total is left out or a rep is missing | Our own choice of line. The memo states what was left out, even below it |
 | 42 | For uploaded lists, the stopping rule starts from the first number of moves that helps by 5% | Sometimes no single move is allowed but two together are. The study's results use the original rule |
 | 43 | A dead end while drawing the first random plan is tried again, up to 25 times | It stopped one harder test map. All 24 Dubai runs came out identical before and after |
+
+## After the last AI reviews
+
+| # | Decision | Reason |
+|---|---|---|
+| 44 | "Now" in the app is the uploaded list exactly as given, shared areas and loose pieces included | Comparing with a tidied-up version made a worse plan look fairer |
+| 45 | The app works with one rep per area, and counts every customer that this moves | The methods need it. Hiding the cost would be dishonest |
+| 46 | If the usual stopping point does not beat the list as given, the slider starts at the first number of moves that does | Otherwise it would open on a plan worse than today's |
+| 47 | A number like 1,5 stops the upload | It could be 1.5 or 15, and the wrong choice turned the answer around |
+| 48 | Harder tests asked for by the reviews are in `review_checks.py` with no pass marks | We had already seen the results, so a pass mark would mean nothing |
+| 49 | Keep the stopping rule, the 85% rule and all pass marks | Changing them after seeing the results is not allowed. We show what other choices would give |

@@ -1,0 +1,121 @@
+{
+  "one_more_move": {
+    "moves": 6,
+    "gap": 0.315050924179555,
+    "lowest_possible": 0.3150509241795524,
+    "gap_needed_to_continue": 0.28973635000000003,
+    "stopping_point_proven": true,
+    "seconds_allowed": 900
+  },
+  "rank_by_unevenness": {
+    "own_unevenness": 0.749003984063745,
+    "typical_unevenness": 0.8074369189907038,
+    "curve": [
+      {
+        "cap": 0.85,
+        "rank": 0.01096,
+        "plans": 200000
+      },
+      {
+        "cap": 0.75,
+        "rank": 0.050775537602186366,
+        "plans": 41713
+      },
+      {
+        "cap": 0.65,
+        "rank": 0.14837502126935512,
+        "plans": 11754
+      },
+      {
+        "cap": 0.55,
+        "rank": 0.3515296940611878,
+        "plans": 3334
+      },
+      {
+        "cap": 0.45,
+        "rank": 0.6351209253417456,
+        "plans": 951
+      }
+    ],
+    "as_uneven_as_this_plan": {
+      "rank": 0.0032838546268480887,
+      "plans": 67908
+    }
+  },
+  "every_error_at_once": [
+    {
+      "plan": "district",
+      "error": 0.3,
+      "today_typical": 0.9787469612605555,
+      "after_typical": 0.5771204858391661,
+      "after_bad_case": 0.8213515284364822,
+      "fairer_than_today": 0.972,
+      "typical_cut": 0.4095927396521728
+    },
+    {
+      "plan": "nearest",
+      "error": 0.3,
+      "today_typical": 1.5728748804288935,
+      "after_typical": 0.7449971639284223,
+      "after_bad_case": 1.0107870494652818,
+      "fairer_than_today": 0.999,
+      "typical_cut": 0.526696424819844
+    },
+    {
+      "plan": "equal",
+      "error": 0.3,
+      "today_typical": 0.7159681957996391,
+      "after_typical": 0.4338149069554599,
+      "after_bad_case": 0.6405496473518375,
+      "fairer_than_today": 0.908,
+      "typical_cut": 0.42913662059460334
+    },
+    {
+      "plan": "district",
+      "error": 0.5,
+      "today_typical": 1.1236763393845417,
+      "after_typical": 0.8108486535051476,
+      "after_bad_case": 1.1675992647108069,
+      "fairer_than_today": 0.869,
+      "typical_cut": 0.2860504642100885
+    },
+    {
+      "plan": "nearest",
+      "error": 0.5,
+      "today_typical": 1.5824989199178279,
+      "after_typical": 0.8699680943041929,
+      "after_bad_case": 1.29613525184412,
+      "fairer_than_today": 0.975,
+      "typical_cut": 0.4512367222441043
+    },
+    {
+      "plan": "equal",
+      "error": 0.5,
+      "today_typical": 0.8364632917476694,
+      "after_typical": 0.6224075842563027,
+      "after_bad_case": 0.9984124858413213,
+      "fairer_than_today": 0.77,
+      "typical_cut": 0.2672920340460053
+    }
+  ],
+  "random_small_maps": [
+    {
+      "limit": 0.85,
+      "maps": 40,
+      "too_low": 0.975,
+      "missed_3_points": 0.8,
+      "typical_miss": 0.06985293522938761,
+      "worst_miss": 0.22197709359605922,
+      "typical_miss_once_trees_are_counted": 0.0037246165103204387
+    },
+    {
+      "limit": 0.25,
+      "maps": 40,
+      "too_low": 0.625,
+      "missed_3_points": 0.525,
+      "typical_miss": 0.03923270637408571,
+      "worst_miss": 0.17295000000000005,
+      "typical_miss_once_trees_are_counted": 0.012243972830218885
+    }
+  ]
+}

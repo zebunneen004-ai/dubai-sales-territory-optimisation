@@ -11,18 +11,24 @@ import pandas as pd
 from territory.charts import (
     MAP_EAST, MAP_NORTH, MAP_SOUTH, MAP_WEST, MAP_WIDTH, histogram, map_definitions, settling_chart, territory_map, tradeoff_chart,
 )
-from territory.facts import LEAD_PLAN, LOOSE, STRICT, at_least, at_most, collect, percent, tradeoff_rows
+from territory.estimate import VERSIONS
+from territory.facts import LEAD_PLAN, LOOSE, STRICT, at_least, collect, percent, tradeoff_rows
 from territory.paths import RESULTS, ROOT
 from territory.plans import PLAN_NAMES
 from territory.suggest import rep_name
 from territory.tables import (
+    ALL_ERRORS_HEADER,
+    CURVE_HEADER,
     EVENT_HEADER,
     HARD_HEADER,
     MOVE_HEADER,
     PLAN_HEADER,
+    RANDOM_HEADER,
     STRESS_HEADER,
+    all_errors_rows,
     check_rows,
     clinic_limit_rows,
+    curve_rows,
     event_rows,
     hard_map_rows,
     html_table,
@@ -31,6 +37,7 @@ from territory.tables import (
     move_rows,
     other_weight_rows,
     plan_rows,
+    random_map_rows,
     simple_fix_rows,
     stress_rows,
     swing_rows,
@@ -45,6 +52,7 @@ PICTURE = ROOT / "docs" / "maps.svg"
 MEMO = ROOT / "docs" / "memo.md"
 WRITE_UP = ROOT / "docs" / "results.md"
 
+STOP_LOOK_AHEAD = 8  # the number of moves we show beside our stopping point
 MAP_KEY = (
     '<div class="key"><span><i style="background:var(--low2)"></i>over 25% below average</span>'
     '<span><i style="background:var(--low1)"></i>below</span>'
@@ -73,9 +81,14 @@ def holds_up(f: dict) -> dict:
     lead = f["stress"].query("plan == @LEAD_PLAN")
     after, today = lead.query("version == 'best'"), lead.query("version == 'today'")
     events = f["events"].query("plan == @LEAD_PLAN").pivot_table(index=["event", "case"], columns="version", values="gap")
+    worst = after["bad_case"].idxmax()
+    together = {row["error"]: row for row in f["reviews"]["every_error_at_once"] if row["plan"] == LEAD_PLAN}
     return {
-        "worst_after": at_most(after["bad_case"].max()),
-        "best_today": at_least(today["typical"].min()),
+        "worst_after": f"{after.loc[worst, 'bad_case']:.0%}",
+        "worst_typical": f"{after.loc[worst, 'typical']:.0%}",
+        "worst_today": f"{today.set_index(['kind', 'error']).loc[(after.loc[worst, 'kind'], after.loc[worst, 'error']), 'typical']:.0%}",
+        "every_plan": at_least(f["stress_checks"]["best_beats_today_at_least"]),
+        "together": together,
         "fairer": at_least(after["fairer_than_today"].min()),
         "joins_today": events.loc["new_rep_joins", "today"].iloc[0],
         "joins_after": events.loc["new_rep_joins", "best"].iloc[0],
@@ -83,6 +96,51 @@ def holds_up(f: dict) -> dict:
         "leaves_after": events.loc["rep_leaves", "best"].max(),
         "leaves_today": events.loc["rep_leaves", "today"].max(),
     }
+
+
+def lean(f: dict) -> str:
+    """Why the sample leans, and what that means for the Dubai ranks."""
+    loose, strict = f["reviews"]["random_small_maps"]
+    return (
+        "The reason is known. The method draws a plan more often when its territories can be linked up in more ways, which "
+        f"favours compact shapes. Allowing for that cuts the typical miss under the loose rule from {loose['typical_miss'] * 100:.1f} "
+        f"points to {loose['typical_miss_once_trees_are_counted'] * 100:.1f}, but we can only do it on small maps. Under the loose "
+        f"rule the sampled rank was too low on {loose['too_low']:.0%} of these maps, so our Dubai ranks there are probably too low as "
+        f"well. Under the strict rule it was too low on {strict['too_low']:.0%}, so we can't say which way those are off."
+    )
+
+
+def rep_changes(f: dict) -> str:
+    """How many clinics each rep gains or loses. Reps with no change are left out."""
+    changed = [rep for rep in f["clinics"] if f["clinics"][rep] != f["clinics_after"][rep]]
+    parts = [f"{rep_name(rep)} goes from {f['clinics'][rep]:,.0f} clinics to {f['clinics_after'][rep]:,.0f}"
+             for rep in sorted(changed, key=lambda rep: f["clinics"][rep] - f["clinics_after"][rep])]
+    return " and ".join(parts) + "."
+
+
+def why_stop(f: dict) -> str:
+    """The stopping rule, how sure we are, and what going on would give."""
+    line, longer = tradeoff_rows(f["tradeoff"], LEAD_PLAN), f["reviews"]["one_more_move"]
+    stop, more = line.iloc[len(f["moves"])], line.iloc[STOP_LOOK_AHEAD]
+    sure = f"The solver proved that {count_word(longer['moves'])} moves can't remove more than that." if longer["stopping_point_proven"] else \
+        "That is the best we found. We could not prove that nothing better exists."
+    return (
+        f"We wrote a rule down first: stop when one more move would remove less than 5% of today's gap. {sure} "
+        f"The rule looks only one move ahead. Going to {count_word(STOP_LOOK_AHEAD)} moves would cut the gap to {more['gap']:.0%}, "
+        f"for {more['clinics_moved'] - stop['clinics_moved']} more clinics."
+    )
+
+
+def fewer_clinics(f: dict) -> str:
+    option = f["fewer_clinics"]
+    return (f"By smallest change we mean the fewest areas. If you would rather move fewer clinics, {count_word(option['areas_moved'])} "
+            f"areas with {option['clinics_moved']} clinics bring the gap to {option['gap']:.0%}, almost the same as {f['after_gap']:.0%}.")
+
+
+def strict_note(f: dict) -> str:
+    alike = f["reviews"]["rank_by_unevenness"]["as_uneven_as_this_plan"]
+    return (f"One rep has {f['furthest']:.0%} more clinics than average, so the {percent(f['strict'])} compares it with a group it "
+            f"could never be in. Among sampled plans about as uneven as itself, {percent(alike['rank'])} are fairer.")
 
 
 def page_body(f: dict) -> str:
@@ -101,9 +159,12 @@ def page_body(f: dict) -> str:
     hard = f["checks"]["hard_maps_added_after_review"]
     hard_misses = sum(not ok for ok in f["checks"]["hard_maps_within_3_points"])
     worst_loose, worst_strict = (
-        max(abs(m["difference"]) for m in hard if m["limit"] == limit) * 100 for limit in (LOOSE, STRICT)
+        max([abs(m["difference"]) for m in hard if m["limit"] == limit]
+            + [r["worst_miss"] for r in f["reviews"]["random_small_maps"] if r["limit"] == limit]) * 100
+        for limit in (LOOSE, STRICT)
     )
     extra = f["data"]["clinics_with_aex"] - f["data"]["active_clinics"]
+    curve, together = f["reviews"]["rank_by_unevenness"]["curve"], h["together"]
     one_case = f["simple_test"]["per_plan"]["nearest"]["3 moves"]
     return f"""
 <span class="badge">Real Dubai clinics and communities. Fictional company. Estimated potential.</span>
@@ -125,12 +186,14 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 
 <h2>The {number} moves</h2>
 {html_table(MOVE_HEADER, move_rows(f), {2, 3})}
-<p>{moves_sentence(f)} {f['clinics_moved']} clinics get a new rep, {f['clinics_moved'] / f['data']['placed']:.0%} of the total.</p>
+<p>{moves_sentence(f)} {f['clinics_moved']} clinics get a new rep, {f['clinics_moved'] / f['data']['placed']:.0%} of the total. {rep_changes(f)}</p>
 <p>These moves depend on our estimates. With the other clinic weights we tried, the same moves cut the gap by {f['least_cut']:.0%} to {f['most_cut']:.0%}.</p>
 
 <h2>What each extra move buys</h2>
 {tradeoff_chart(best, simple, len(f['moves']))}
-<p>We chose the stopping point by a rule written down first: stop when one more move would remove less than 5% of today's gap. The simple fix means making the single best move, again and again.</p>
+<p>{why_stop(f)}</p>
+<p>{fewer_clinics(f)}</p>
+<p class="soft">The simple fix means making the single best move, again and again. At {number} moves ours leaves a gap {f['better_at_stop']:.0%} smaller. "Proven" means proven under our weights, with every territory in one piece and every rep within 85% of the average number of clinics.</p>
 
 <h2>Is this plan unfair? It depends on what you would accept</h2>
 <p>A gap means little by itself, because the city is uneven. So we drew 200,000 other ways to split Dubai under each of two rules, and looked at where this plan falls.</p>
@@ -148,14 +211,15 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 </div>
 <p><strong>Don't quote either number alone.</strong></p>
 <ul>
-<li><strong>The loose rule flatters the plan.</strong> {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of those sampled plans share out the clinics even less evenly than this one does.</li>
-<li><strong>The plan breaks the strict rule.</strong> One rep has {f['furthest']:.0%} more clinics than average. After the moves, {rep_name(f['furthest_after_rep'])} is still {f['furthest_after']:.0%} away from it.</li>
+<li><strong>The loose rule flatters the plan.</strong> {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of those sampled plans share out the clinics even less evenly than this one does. Count only those within {curve[2]['cap']:.0%} of the average and {percent(f['loose'])} becomes {percent(curve[2]['rank'])}. Within {curve[-1]['cap']:.0%}, it becomes {percent(curve[-1]['rank'])}.</li>
+<li><strong>The plan breaks the strict rule.</strong> {strict_note(f)} After the moves, {rep_name(f['furthest_after_rep'])} is still {f['furthest_after']:.0%} away from the average.</li>
 <li><strong>The estimates matter.</strong> If large clinics count for much more than small ones, {percent(f['strict'])} becomes {percent(f['strict_bigger_gap'])}.</li>
 </ul>
 <p>We had planned to use the strict rule. We had also written down that we would loosen it for everyone until all three everyday plans fit, and that gave 85%.</p>
 
 <h2>Does it still help if our estimates are wrong?</h2>
-<p><strong>Yes, in every setting we tried.</strong> We made random errors of 10% to 30% in the estimates, for single clinics, whole districts and whole clinic types. The moves made the plan fairer in at least {h['fairer']} of the 1,000 cases in each setting. Even in a bad case, the gap was {h['worst_after']} at most. Today's plan never had a typical gap below {h['best_today']}.</p>
+<p><strong>Mostly yes.</strong> We made up 1,000 versions of the truth for each of nine settings, with random errors of 10% to 30% for single clinics, whole districts or whole clinic types. The moves made this plan fairer in at least {h['fairer']} of them, and {h['every_plan']} across all three everyday plans. These are shares of made-up cases, not the chance that it works for you.</p>
+<p>The benefit can shrink a lot. In the worst setting the typical gap fell from {h['worst_today']} to {h['worst_typical']}, and 1 case in 10 was still above {h['worst_after']}. With all three kinds of error at once, the moves helped in {together[0.3]['fairer_than_today']:.0%} of cases at 30% and {together[0.5]['fairer_than_today']:.0%} at 50%, where the typical cut was {together[0.5]['typical_cut']:.0%}.</p>
 <p>Changes in the team matter more than errors. If {h['leaver'].replace(' leaves', '')} leaves and the neighbours share the areas, the gap goes to {h['leaves_after']:.0%}, with or without these moves. Plan again when a rep leaves or joins.</p>
 <p>We also looked for a "safer" plan, chosen for its bad cases. It turned out to be the same plan, so there is nothing to trade off.</p>
 
@@ -174,7 +238,7 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 <ul>
 <li><strong>That a fairer plan earns more.</strong> It shows a plan is fairer, nothing else.</li>
 <li><strong>What each clinic buys.</strong> Two clinics of the same type can be very different sizes.</li>
-<li><strong>How it ranks among all possible plans.</strong> Our method draws some kinds of plan more often than others. On small maps that moved a rank by up to {worst_loose:.0f} points under the loose rule and {worst_strict:.0f} under the strict one.</li>
+<li><strong>How it ranks among all possible plans.</strong> Our method draws some kinds of plan more often than others. On small maps that moved a rank by up to {worst_loose:.0f} points under the loose rule and {worst_strict:.0f} under the strict one. We can't correct for it on a map the size of Dubai.</li>
 <li><strong>The full list of licensed clinics.</strong> Another {extra:,} have a status we could not find a definition for. They are probably licensed too.</li>
 </ul>
 
@@ -185,7 +249,7 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 <li>Add up each rep's score. The gap is richest minus poorest, divided by the average.</li>
 <li>Make another plan: join two neighbouring territories, then split them again at random. Every territory must stay in one piece and inside the workload rule. Repeat 200,000 times.</li>
 <li>Count how many of those plans have a smaller gap than ours.</li>
-<li>Look for the fairest plan within one move, two moves and so on. A solver (HiGHS) proves whether a fairer one could exist.</li>
+<li>Look for the fairest plan within one move, two moves and so on. A quick search finds it, and a solver (HiGHS) proves whether a fairer one could exist. For Dubai the solver never found anything better than the quick search.</li>
 </ol>
 <p>The sampling method (ReCom, a Markov chain) is used to check whether election maps are fair. I haven't seen it done for sales territories.</p>
 </details>
@@ -201,6 +265,8 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 <details><summary>What if the estimates are wrong, or something changes?</summary>
 {html_table(STRESS_HEADER, stress_rows(f), {1, 2, 3, 4})}
 <p class="soft">Each cell is the gap over 1,000 made-up versions of the truth. A bad case is one that only 1 in 10 versions goes above.</p>
+{html_table(ALL_ERRORS_HEADER, all_errors_rows(f), {2, 3, 4, 5})}
+<p class="soft">Added after a review, so it has no pass mark. The single errors above were too gentle a test.</p>
 {html_table(EVENT_HEADER, event_rows(f), {1, 2})}
 <p class="soft">The gap after each event. When a rep leaves, the neighbours share the areas, poorest rep first.</p>
 </details>
@@ -210,15 +276,20 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 <h3>Harder small maps, added after a review</h3>
 <p>The three small maps above are easier than Dubai. So we added {len(hard)} cases with uneven work, under both rules. <strong>{hard_misses} of the {len(hard)} missed the 3-point mark.</strong> The method is stable, but it does not draw all valid plans equally often.</p>
 {html_table(HARD_HEADER, hard_map_rows(f), {1, 2, 3, 4, 5})}
+<p>Then we made random small maps, each with a plan picked at random.</p>
+{html_table(RANDOM_HEADER, random_map_rows(f), {0, 1, 2, 3, 4, 5})}
+<p class="soft">{lean(f)}</p>
 {settling_chart(settling, LEAD_PLAN)}
 <p class="soft">This plan's rank as each of the four Dubai runs gets longer. The lines should settle and come together.</p>
 </details>
 <details><summary>Does the rank change with other estimates?</summary>
 {html_table(["Less fair than", *(f"{n}, loose" for n in names), *(f"{n}, strict" for n in names)], version_rows(f), set(range(1, 7)))}
-<p>We said a plan "depends on the weights" if its rank moves by more than 10 points, leaving out the side check. The largest moves are below.</p>
+<p>We said a plan "depends on the weights" if its rank moves by more than 10 points, leaving out the side check. The largest moves are below. Under one of those estimates the four runs for Nearest rep differed by 2.2 points, a little over the 2 points we allow for the main estimates.</p>
 {html_table(["Largest move, in points", *names], swing_rows(f), {1, 2, 3})}
 </details>
 <details><summary>Does it change with the workload rule, or the number of reps?</summary>
+{html_table(CURVE_HEADER, curve_rows(f), {1, 2})}
+<p class="soft">By city district, using the plans sampled under the loose rule. Added after a review.</p>
 {html_table(["Workload rule", *names], limit_rows(f), {1, 2, 3})}
 <p class="soft">* This plan breaks that rule itself, so the rank only says how it compares with stricter plans.</p>
 {html_table(["Reps", "Plan", "Gap", "Less fair than (gap)", "Less fair than (spread)", ""], team_rows(f), {0, 2, 3, 4})}
@@ -243,22 +314,25 @@ def memo_text(f: dict) -> str:
 
 {markdown_table(MOVE_HEADER, move_rows(f), {2, 3})}
 
-**What you get.** The gap falls by {f['cut']:.0%}. The richest territory would have {f['after_times']:.1f} times the poorest. With the other estimates we tried, the same moves cut the gap by {f['least_cut']:.0%} to {f['most_cut']:.0%}.
+**What you get.** The gap falls by {f['cut']:.0%}. The richest territory would have {f['after_times']:.1f} times the potential of the poorest. With the other estimates we tried, the same moves cut the gap by {f['least_cut']:.0%} to {f['most_cut']:.0%}.
 
-**What it costs.** {f['clinics_moved']} clinics get a new rep, {f['clinics_moved'] / f['data']['placed']:.0%} of the total. The average distance from a rep's home to a clinic goes from {f['km_before']:.1f} to {f['km_after']:.1f} km.
+**What it costs.** {f['clinics_moved']} clinics get a new rep, {f['clinics_moved'] / f['data']['placed']:.0%} of the total. {rep_changes(f)} The average distance from a rep's home to a clinic goes from {f['km_before']:.1f} to {f['km_after']:.1f} km.
 
-**Why stop there.** One more move would remove less than 5% of today's gap.
+**Why stop there.** {why_stop(f)}
 
-**Does it hold up?** We made our estimates wrong by 10% to 30% at random. The moves still made the plan fairer in at least {h['fairer']} of cases. If a rep leaves or joins, plan again.
+**A lighter option.** {fewer_clinics(f)}
+
+**Does it hold up?** We made our estimates wrong by 10% to 30% at random. The moves still made this plan fairer in at least {h['fairer']} of the made-up cases, and {h['every_plan']} across all three plans we tried. With every kind of error at once, at 50%, it was {h['together'][0.5]['fairer_than_today']:.0%}. If a rep leaves or joins, plan again.
 
 **Is today's plan unusual?** It depends on what you would accept.
 
 - If uneven workloads are fine (up to 85% from average), it is less fair than only {percent(f['loose'])} of the plans we sampled.
-- If every rep should be within 25% of the average number of clinics, it is less fair than {percent(f['strict'])} of them. Today's plan breaks that rule, and it still would after these moves: {rep_name(f['furthest_after_rep'])} would be {f['furthest_after']:.0%} away from the average.
+- If every rep should be within 25% of the average number of clinics, it is less fair than {percent(f['strict'])} of them. Today's plan breaks that rule, so it could never be in that group. After these moves it would still break it: {rep_name(f['furthest_after_rep'])} would be {f['furthest_after']:.0%} away from the average.
 
 **Before you decide**
 
 - Check the areas with the reps. We don't know who has strong relationships there.
+- Agree how open deals, contracts and commission pass over. None of that is in these numbers.
 - Replace our estimates with your own sales or account data if you have it.
 - This shows the plan would be fairer. It does not show it would sell more.
 """
@@ -269,7 +343,10 @@ def results_text(f: dict) -> str:
     names = list(PLAN_NAMES.values())
     best, h = f["tradeoff_checks"], holds_up(f)
     every = pd.read_csv(RESULTS / "fix_other_weights.csv")
-    worse = every.query("plan == 'equal' and version == 'equal'").iloc[0]
+    worse = every[every["cut"] < 0]
+    assert set(worse["plan"]) == {"equal"}  # the sentence below names this plan
+    failures = " and ".join(f"\"{VERSIONS[row.version]}\" ({row.before:.0%} to {row.after:.0%})" for row in worse.itertuples())
+    longer = f["reviews"]["one_more_move"]
     return f"""# Results
 
 Written by `python -m territory.report` from the files in `results/`. The pass marks are in `test_plan.md` and were committed first.
@@ -285,7 +362,11 @@ The three small maps in the first line give every area the same work and use a 2
 
 {markdown_table(HARD_HEADER, hard_map_rows(f), {1, 2, 3, 4, 5})}
 
-So a rank compares a plan with the plans this method draws, not with all valid plans.
+Then we made random 12-area maps with uneven work, each with a plan picked at random. No pass mark, because we knew what to expect.
+
+{markdown_table(RANDOM_HEADER, random_map_rows(f), {0, 1, 2, 3, 4, 5})}
+
+{lean(f)} So a rank compares a plan with the plans this method draws, not with all valid plans.
 
 ## Stage 1: how each plan ranks
 
@@ -294,7 +375,11 @@ Six reps. The two rule columns give the share of sampled plans with a smaller ga
 {markdown_table(PLAN_HEADER, plan_rows(f), {1, 2, 3, 4, 5, 6})}
 
 - The rank depends mostly on how uneven a workload you would accept. That is the main finding.
-- The loose rule was fixed in writing before any ranking. It is generous: {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of the plans sampled under it share out clinics less evenly than By city district.
+- The loose rule was fixed in writing before any ranking. It is generous: {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of the plans sampled under it share out clinics less evenly than By city district. Counting only the more even ones changes the rank a lot (added after a review):
+
+{markdown_table(CURVE_HEADER, curve_rows(f), {1, 2})}
+
+- By city district breaks the strict rule. {strict_note(f)}
 - The estimates matter too. This is the most each rank moves, in points, when the weights change:
 
 {markdown_table(["", *names], swing_rows(f), {1, 2, 3})}
@@ -314,13 +399,16 @@ For two of the three plans both ways gave the same moves. For Nearest rep with t
 This is By city district. All three plans are in `results/tradeoff.csv`.
 
 - Over 2 to 10 moves and three plans, the best plan's gap is {best['average_improvement']:.0%} smaller than the simple fix's (median {best['median_improvement']:.0%}). In plain gap that is {best['average_difference_in_gap'] * 100:.0f} points on average.
+- Most of that comes from long lists of moves: {f['better_few']:.0%} for 2 to 5 moves, {f['better_many']:.0%} for 6 to 10. For By city district at {len(f['moves'])} moves it is {f['better_at_stop']:.0%}.
+- The solver never beat our own quick search on these plans. What it added is proof. "Proven" means under our weights, the 85% limit and territories in one piece.
+- To check our stopping point we gave the solver up to {longer['seconds_allowed'] // 60} minutes on {count_word(longer['moves'])} moves. Going on would need a gap of {longer['gap_needed_to_continue']:.1%} or less. The solver showed that nothing below {longer['lowest_possible']:.1%} is possible{', so the stopping point is proven' if longer['stopping_point_proven'] else ', so the stopping point is not proven'}. {why_stop(f).split('. ', 2)[2]}
 - {best['answers_proven']} of {best['answers']} answers are proven best. The rest ran out of the {best['seconds_allowed']} seconds we allowed.
 
 ### The recommended moves under other estimates
 
 {markdown_table(["Estimate", "Gap before", "Gap after", "Cut"], other_weight_rows(f), {1, 2, 3})}
 
-With these estimates the moves cut the gap for By city district and Nearest rep every time. For Equal clinics they do not: if every clinic is worth the same, that plan is already nearly even and the moves make it worse ({worse['before']:.0%} to {worse['after']:.0%}). All of it is in `results/fix_other_weights.csv`.
+With these estimates the moves cut the gap for By city district and Nearest rep every time. **For Equal clinics they fail under {count_word(len(worse))} of them, and make the plan less fair:** {failures}. All of it is in `results/fix_other_weights.csv`.
 
 ### If only so many clinics may change rep
 
@@ -337,6 +425,10 @@ By city district, when the estimates are wrong:
 By city district, when something changes. There was no pass mark for these.
 
 {markdown_table(EVENT_HEADER, event_rows(f), {1, 2})}
+
+All three kinds of error on top of each other, added after a review, so with no pass mark:
+
+{markdown_table(ALL_ERRORS_HEADER, all_errors_rows(f), {2, 3, 4, 5})}
 
 - Across all three plans and nine settings, the moves made the plan fairer in at least {at_least(f['stress_checks']['best_beats_today_at_least'])} of cases.
 - When a new rep joins, the moves bring no benefit here: the gap is {h['joins_after']:.0%} with them and {h['joins_today']:.0%} without.

@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-from territory import data_report, database, rank, report, stress, suggest, tradeoff
+from territory import data_report, database, rank, report, review_checks, stress, suggest, tradeoff
 from territory.example import analyse_example
 from territory.paths import BUILT, RAW, ROOT
 from territory.study import export_study
@@ -39,6 +39,7 @@ def rebuild(reuse: bool) -> None:
     step("Suggested moves", suggest.main)
     step("What each extra move buys", tradeoff.main)
     step("What if we are wrong, or something changes", stress.main)
+    step("Extra checks asked for by the reviews", review_checks.main)
     step("Everything again with separate code", separate_check)
     step("Page, memo and results", report.main)
 

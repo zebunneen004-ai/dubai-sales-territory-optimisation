@@ -10,7 +10,7 @@ For one or two people who work in sales operations. Nobody has filled this in ye
 | After 30 seconds: what is this page telling you? | |
 | Is anything confusing? | |
 | Would you trust it? Why or why not? | |
-| What would you check before moving those three areas? | |
+| What would you check before moving those five areas? | |
 | What is missing? | |
 | Which of the two ranks, 1% or 96%, would you use? Why? | |
 

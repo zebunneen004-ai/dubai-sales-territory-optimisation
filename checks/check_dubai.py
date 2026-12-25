@@ -270,31 +270,47 @@ def check_stress() -> None:
         count += 1
 
     dice, tries, furthest = random.Random(5), 1000, 0.0
-    for kind in ("separate", "district", "type"):
-        for error in (0.1, 0.2, 0.3):
-            sigma = math.log(1 + error**2) ** 0.5
-            found = defaultdict(list)
-            for _ in range(tries):
-                shared = defaultdict(lambda: dice.lognormvariate(-(sigma**2) / 2, sigma))
-                truth = Counter()
-                for r in active:
-                    area, clinics_here, worth = int(r["area_id"]), int(r["clinics"]), size[r["size_group"]]
-                    if kind == "separate":
-                        truth[area] += worth * sum(dice.lognormvariate(-(sigma**2) / 2, sigma) for _ in range(clinics_here))
-                    else:
-                        truth[area] += worth * clinics_here * shared[area // 10 if kind == "district" else r["size_group"]]
-                for key, plan in versions.items():
-                    found[key].append(gap(plan, truth))
-            for row in rows("results/stress.csv"):
-                if row["version"] != "safer" and row["kind"] == kind and float(row["error"]) == error:
-                    typical = sorted(found[row["plan"], row["version"]])[tries // 2]
-                    furthest = max(furthest, abs(typical - float(row["typical"])))
+    reviews = json.loads((ROOT / "results/review_checks.json").read_text(encoding="utf-8"))
+    settings = [(kind, error) for kind in ("separate", "district", "type") for error in (0.1, 0.2, 0.3)]
+    for kind, error in [*settings, ("all", 0.3), ("all", 0.5)]:
+        sigma = math.log(1 + error**2) ** 0.5
+        found = defaultdict(list)
+        for _ in range(tries):
+            shared = defaultdict(lambda: dice.lognormvariate(-(sigma**2) / 2, sigma))
+            truth = Counter()
+            for r in active:
+                area, clinics_here, worth = int(r["area_id"]), int(r["clinics"]), size[r["size_group"]]
+                here = worth * clinics_here
+                if kind in ("separate", "all"):
+                    here = worth * sum(dice.lognormvariate(-(sigma**2) / 2, sigma) for _ in range(clinics_here))
+                if kind in ("district", "all"):
+                    here *= shared[area // 10]
+                if kind in ("type", "all"):
+                    here *= shared[r["size_group"]]
+                truth[area] += here
+            for key, plan in versions.items():
+                found[key].append(gap(plan, truth))
+        for row in rows("results/stress.csv"):
+            if row["version"] != "safer" and row["kind"] == kind and float(row["error"]) == error:
+                typical = sorted(found[row["plan"], row["version"]])[tries // 2]
+                furthest = max(furthest, abs(typical - float(row["typical"])))
+        for row in reviews["every_error_at_once"]:
+            if kind == "all" and row["error"] == error:
+                before, after = found[row["plan"], "today"], found[row["plan"], "best"]
+                mine = sum(b < a for a, b in zip(before, after)) / tries
+                assert abs(mine - row["fairer_than_today"]) <= 0.05, (row, mine)
+                assert abs(sorted(after)[tries // 2] - row["after_typical"]) <= 0.08, row
     assert furthest <= 0.04, furthest
     print(f"matches  {count} events, and typical gaps with wrong estimates within {furthest * 100:.1f} points")
 
 
-def own_recom(task: tuple[int, str, float]) -> dict[str, float]:
+CAPS = (0.75, 0.65, 0.55, 0.45)
+
+
+def own_recom(task: tuple[int, str, float]) -> dict:
     """A separate, simple version of the sampling. Returns each plan's rank.
+
+    Also counts, for each tighter workload limit, the sampled plans inside it and how many are fairer than By city district.
 
     A random tree often has several links that would split the work acceptably.
     "last" cuts the one that joined the tree last, as GerryChain does.
@@ -376,7 +392,12 @@ def own_recom(task: tuple[int, str, float]) -> dict[str, float]:
         now = gap(label, points)
         for name, value in own.items():
             fairer[name] += now < value - 1e-9
-    return {name: fairer[name] / STEPS for name in own}
+        uneven = max(abs(work / average - 1) for work in totals(label, clinics).values())
+        for cap in CAPS:
+            if uneven <= cap + 1e-9:
+                fairer["inside", cap] += 1
+                fairer["better", cap] += now < own["district"] - 1e-9
+    return {name: fairer[name] / STEPS for name in [*own, *((word, cap) for word in ("inside", "better") for cap in CAPS)]}
 
 
 def check_ranks() -> None:
@@ -403,6 +424,12 @@ def check_ranks() -> None:
         saved.append(
             {"plan": name, "limit": limit, "published": theirs, "separate_code": same, "other_rule": other}
         )
+    curve = json.loads((ROOT / "results/review_checks.json").read_text(encoding="utf-8"))["rank_by_unevenness"]["curve"]
+    for point in curve:
+        if point["cap"] in CAPS:
+            inside, better = (sum(runs[seed, "last", LIMIT][word, point["cap"]] for seed in range(4)) for word in ("inside", "better"))
+            print(f"         By city district, only plans within {point['cap']:.0%}: published {point['rank']:.1%}, separate code {better / inside:.1%}")
+            assert abs(better / inside - point["rank"]) <= 0.05, point
     text = json.dumps(saved, indent=2) + "\n"
     (ROOT / "results/separate_sampling.json").write_text(text, encoding="utf-8")
     print(f"matches  ranks within 2 points, using {4 * STEPS:,} plans per setting from separate code")

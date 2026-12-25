@@ -35,10 +35,6 @@ def at_least(share: float) -> str:
     return f"{math.floor(share * 100 + 1e-9)}%"
 
 
-def at_most(share: float) -> str:
-    return f"{math.ceil(share * 100 - 1e-9)}%"
-
-
 def read_json(name: str) -> dict:
     return json.loads((RESULTS / name).read_text(encoding="utf-8"))
 
@@ -83,6 +79,10 @@ def collect() -> dict:
     average = sum(clinics.values()) / len(clinics)
     furthest_after = max(clinics_after, key=lambda rep: abs(clinics_after[rep] - average))
     other = pd.read_csv(RESULTS / "fix_other_weights.csv").query("plan == @LEAD_PLAN")
+    every = tradeoff.query("method == 'best' and clinic_limit == '' and moves_allowed > 1").reset_index(drop=True)
+    simple = tradeoff.query("method == 'simple' and moves_allowed > 1").reset_index(drop=True)
+    better = 1 - every["gap"] / simple["gap"]
+    few = every["moves_allowed"] <= 5
     cuts = other[~other["version"].isin(["main", "equal"])]["cut"]
     return {
         "study": study,
@@ -118,6 +118,13 @@ def collect() -> dict:
         "strict": float(rank_of(ranking, LEAD_PLAN, STRICT)["less_fair_than"]),
         "strict_bigger_gap": float(rank_of(ranking, LEAD_PLAN, STRICT, "bigger_gap")["less_fair_than"]),
         "separate_difference": max(abs(r["published"] - r["separate_code"]) for r in separate),
+        "reviews": read_json("review_checks.json"),
+        "better_few": float(better[few].mean()),
+        "better_many": float(better[~few].mean()),
+        "better_at_stop": 1 - float(chosen["gap"]) / float(tradeoff_rows(tradeoff, LEAD_PLAN, "simple").iloc[len(change)]["gap"]),
+        "fewer_clinics": tradeoff.query("plan == @LEAD_PLAN and clinic_limit == '200'").iloc[0],
+        "clinics": clinics,
+        "clinics_after": clinics_after,
         "clinics_moved": int(chosen["clinics_moved"]),
         "furthest": furthest_from_average(lead, study.clinics),
         "furthest_after": furthest_from_average(after, study.clinics),
