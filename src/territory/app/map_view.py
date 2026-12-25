@@ -11,7 +11,7 @@ CSS = """
 svg { display: block; width: 100%; height: auto; } svg.hidden { position: absolute; width: 0; height: 0; }
 .low2 { fill: #dc5c5d; } .low1 { fill: #f4b3b3; } .mid { fill: #dedede; } .high1 { fill: #9dc8f7; } .high2 { fill: #257de0; }
 use { stroke: #fff; stroke-width: .6; } .pick use[data-area] { cursor: pointer; } .pick use[data-area]:hover { opacity: .75; }
-.border { fill: none; stroke: #191919; stroke-width: 1.4; stroke-linejoin: round; pointer-events: none; }
+.border { fill: none; stroke: #191919; stroke-width: 2.2; stroke-linejoin: round; pointer-events: none; }
 use.moved { fill: none; stroke: #191919; stroke-width: 3.4; pointer-events: none; }
 use.locked { fill: none; stroke: #191919; stroke-width: 1.6; stroke-dasharray: 3 3; pointer-events: none; }
 .tag { pointer-events: none; } .tag rect { fill: #fff; stroke: #191919; } .tag text { fill: #191919; font-size: 13.5px; text-anchor: middle; }

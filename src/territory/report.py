@@ -8,7 +8,9 @@ from string import Template
 
 import pandas as pd
 
-from territory.charts import histogram, map_definitions, settling_chart, territory_map, tradeoff_chart
+from territory.charts import (
+    MAP_EAST, MAP_NORTH, MAP_SOUTH, MAP_WEST, MAP_WIDTH, histogram, map_definitions, settling_chart, territory_map, tradeoff_chart,
+)
 from territory.facts import LEAD_PLAN, LOOSE, STRICT, at_least, at_most, collect, percent, tradeoff_rows
 from territory.paths import RESULTS, ROOT
 from territory.plans import PLAN_NAMES
@@ -39,6 +41,7 @@ from territory.tables import (
 
 TEMPLATE = Path(__file__).parent / "templates" / "page.html"
 PAGE = ROOT / "docs" / "index.html"
+PICTURE = ROOT / "docs" / "maps.svg"
 MEMO = ROOT / "docs" / "memo.md"
 WRITE_UP = ROOT / "docs" / "results.md"
 
@@ -341,15 +344,44 @@ By city district, when something changes. There was no pass mark for these.
 """
 
 
+PICTURE_CSS = """
+text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #191919; }
+.low2 { fill: #dc5c5d; } .low1 { fill: #f4b3b3; } .mid { fill: #dedede; } .high1 { fill: #9dc8f7; } .high2 { fill: #257de0; }
+use { stroke: #fff; stroke-width: .6; } .border { fill: none; stroke: #191919; stroke-width: 2.2; stroke-linejoin: round; }
+use.moved { fill: none; stroke: #191919; stroke-width: 3.6; } .tag rect { fill: #fff; stroke: #191919; }
+.tag text { font-size: 13.5px; text-anchor: middle; } .strong, .title { font-weight: 700; } .title { font-size: 19px; }
+"""
+
+
+def picture(f: dict) -> str:
+    """The two maps in one picture for the README."""
+    study, points = f["study"], f["study"].points()
+    after = f"After {count_word(len(f['moves']))} moves"
+    moved = {area for area, _ in f["moves"]}
+    height = MAP_WIDTH * (MAP_NORTH - MAP_SOUTH) / (MAP_EAST - MAP_WEST)
+    maps = ""
+    for number, (title, plan, marked) in enumerate((("Now", f["lead"], set()), (after, f["after"], moved))):
+        left = number * (MAP_WIDTH + 30)
+        drawn = territory_map(study, plan, points, marked, title)
+        maps += f'<text class="title" x="{left + 10}" y="32">{title}</text>'
+        maps += drawn.replace("<svg ", f'<svg x="{left}" y="44" width="{MAP_WIDTH}" height="{height:.0f}" ', 1)
+    width, height = 2 * MAP_WIDTH + 30, height + 50
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height:.0f}" width="{width}" height="{height:.0f}">'
+        f'<style>{PICTURE_CSS}</style><rect width="100%" height="100%" fill="#fff"/>{map_definitions(study)}{maps}</svg>\n'
+    )
+
+
 def main() -> None:
     f = collect()
+    PICTURE.write_text(picture(f), encoding="utf-8")
     page = Template(TEMPLATE.read_text(encoding="utf-8")).substitute(
         map_definitions=map_definitions(f["study"]), body=page_body(f)
     )
     PAGE.write_text(page, encoding="utf-8")
     MEMO.write_text(memo_text(f), encoding="utf-8")
     WRITE_UP.write_text(results_text(f), encoding="utf-8")
-    print(f"Wrote {PAGE.relative_to(ROOT)} ({len(page) // 1024} KB), {MEMO.relative_to(ROOT)} and {WRITE_UP.relative_to(ROOT)}.")
+    print(f"Wrote {PAGE.relative_to(ROOT)} ({len(page) // 1024} KB), docs/maps.svg, {MEMO.relative_to(ROOT)} and {WRITE_UP.relative_to(ROOT)}.")
 
 
 if __name__ == "__main__":

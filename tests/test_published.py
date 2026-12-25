@@ -6,7 +6,7 @@ import pytest
 
 from territory.facts import percent, collect
 from territory.paths import ROOT
-from territory.report import memo_text, page_body, results_text
+from territory.report import memo_text, page_body, picture, results_text
 
 
 @pytest.fixture(scope="module")
@@ -22,6 +22,7 @@ def test_saved_pages_are_up_to_date(facts):
     assert page_body(facts) in text("docs/index.html")
     assert memo_text(facts) == text("docs/memo.md")
     assert results_text(facts) == text("docs/results.md")
+    assert picture(facts) == text("docs/maps.svg")
 
 
 def test_readme_numbers_match_the_results(facts):
@@ -32,9 +33,9 @@ def test_readme_numbers_match_the_results(facts):
         f"{facts['clinics_moved']} clinics",
         f"less fair than {percent(facts['loose'])}",
         f"less fair than {percent(facts['strict'])}",
+        f"by {facts['least_cut']:.0%} to {facts['most_cut']:.0%}",
         f"{facts['data']['active_clinics']:,}",
         f"{facts['data']['placed_share']:.1%}",
-        f"{facts['simple_test']['average_improvement']:.1%}",
     ):
         assert number in readme, number
 
