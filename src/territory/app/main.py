@@ -211,7 +211,7 @@ def _rank_section(study: Study, case: Case, after: dict) -> dict | None:
     text = "Less fair than 90% means that 90% of the plans we sampled have a smaller gap. "
     text += "* This plan breaks that rule itself. " if broken else ""
     text += ("The method draws some kinds of plan more often than others, so read these as rough. On small test maps "
-             "a rank was up to 20 points too low.")
+             "a rank was up to 22 points too low.")
     if not case.is_example:
         text += " This quick version uses fewer plans than the study."
     st.caption(text)

@@ -299,3 +299,11 @@ def test_the_rep_table_on_screen_shows_the_same_numbers_as_the_map():
     app = AppTest.from_file(MAIN, default_timeout=60).run()
     table = next(d.value for d in app.dataframe if "Potential now" in d.value.columns)
     assert table["Potential now"].tolist() == [round(value) for value in CASE.totals.values()]
+
+
+def test_the_memo_lists_only_the_reps_whose_numbers_change():
+    stop = saved_stop()
+    after = tradeoff_line(STUDY, CASE)[0][stop].fix.plan
+    text = " ".join(pdf_text(CASE, after)[1].split())
+    assert "Rep B 114.4 187.5 526 854" in text and "Rep C 266.7 193.6" in text
+    assert "Rep A 141" not in text and "Rep F 173" not in text

@@ -109,8 +109,8 @@ def _rep_lines(case: Case, after: dict[int, int], names: list[str], small, right
     heads = ["Rep", "Potential now", "Potential after", f"{things} now", f"{things} after"]
     rows = [[Paragraph(f"<b>{head}</b>", right if number else small) for number, head in enumerate(heads)]]
     for name, (_, *values) in zip(names, rep_table(case, after).itertuples(index=False)):
-        if values[0] != values[1] or values[2] != values[3]:
-            shown = [f"{v:,.{decimals if number < 2 else 0}f}" for number, v in enumerate(values)]
+        shown = [f"{v:,.{decimals if number < 2 else 0}f}" for number, v in enumerate(values)]
+        if shown[0] != shown[1] or shown[2] != shown[3]:  # as printed, so the last digit of a float is no change
             rows.append([Paragraph(name, small), *(Paragraph(v, right) for v in shown)])
     return Table(rows, colWidths=[width * s for s in (0.28, 0.18, 0.18, 0.18, 0.18)], style=TableStyle(TABLE_LINES))
 
