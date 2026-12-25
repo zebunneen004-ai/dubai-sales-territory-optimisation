@@ -13,3 +13,24 @@ Each choice the plan left open, and why. Newest at the bottom.
 | 7 | Clinic names are matched to communities with a written list, `data/reference/area_aliases.csv` | Every match can be read and challenged. Fuzzy matching would hide mistakes such as Al Qusais First becoming an industrial area |
 | 8 | If a clinic's area name is missing or covers several communities, use its coordinates, then its address line if that is exactly a community name. Otherwise it is unplaced | Latitude is rounded to about 1 km, so a name is usually better than a point |
 | 9 | Clinic-level rows are never saved in git. Only counts per community are | We could not open the terms of use from here |
+| 10 | Two areas are neighbours if they share at least 50 metres of border. Shapes less than 1 metre apart count as touching | Below that they only meet at a corner. The longest edge left out is 28 metres and the shortest one kept is 59, so any mark between those gives the same map |
+| 11 | Four creek crossings are linked by hand, plus the road to Hatta. See `data/reference/road_links.csv` | The creek is a gap in the community map, so without these the two sides join only around its southern end |
+| 12 | The study keeps the 182 communities with clinics and 4 empty ones needed to join them. 38 empty ones are left out | Empty desert and unbuilt islands would add nothing but noise |
+| 13 | World Islands and Jumeira Island 2 are left out. Hatta stays in | The islands have no clinics. Hatta has 14, and somebody has to visit them |
+
+## How the everyday plans are made
+
+Written before any of them was scored.
+
+**Where the reps live.** The first rep lives in the community with the most clinics. Each next rep lives in the community with the most clinics that is at least 5 km from every home chosen so far. The reps are fictional.
+
+1. **By city district.** Start with Dubai Municipality's two-digit community groups (31x, 32x and so on). Take the group with the fewest clinics and join it to the neighbouring group with the fewest clinics. Repeat until there is one group per rep. Each group goes to the rep that lives nearest to it, one group each.
+2. **Nearest rep.** Every area goes to the rep whose home is the shortest trip away, travelling through neighbouring areas.
+3. **Equal clinics.** Reps take turns. The rep with the fewest clinics so far takes the nearest free area that touches their territory. Repeat until every area is taken.
+
+## More choices
+
+| # | Decision | Reason |
+|---|---|---|
+| 14 | The workload limit is 85% either side of the average, for everyone | The rule in the test plan decided this from clinic counts alone. With 6 reps, Nearest rep has a territory 83% above average and By city district one 75% above. Equal clinics is within 7%. **What it means:** the sampled plans may be quite uneven too, which makes a bad plan look better than it would against stricter plans. We also show 15%, 25% and 35% |
+| 15 | With 4 and 8 reps we keep the same 85% limit | One limit is easier to compare. Nearest rep with 8 reps breaks it (142% above average), so its rank is marked as not comparable |
