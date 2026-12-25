@@ -34,4 +34,26 @@ Written before any of them was scored.
 |---|---|---|
 | 14 | The workload limit is 85% either side of the average, for everyone | The rule in the test plan decided this from clinic counts alone. With 6 reps, Nearest rep has a territory 83% above average and By city district one 75% above. Equal clinics is within 7%. **What it means:** the sampled plans may be quite uneven too, which makes a bad plan look better than it would against stricter plans. We also show 15%, 25% and 35% |
 | 15 | With 4 and 8 reps we keep the same 85% limit | One limit is easier to compare. Nearest rep with 8 reps breaks it (142% above average), so its rank is marked as not comparable |
-| 16 | The page leads with **By city district** as the company's current plan | It is the first plan on the list and the most common way to split a city. Chosen before any rank was seen, so it is not the most dramatic one picked afterwards. All three plans are shown |
+| 16 | The page leads with **By city district** as the company's current plan | It is the first plan on the list and the most common way to split a city. Chosen before any rank was seen. It was committed after the sampling finished and before the ranks were, so git supports that but cannot prove it. All three plans are shown |
+
+## Stage 2
+
+| # | Decision | Reason |
+|---|---|---|
+| 17 | Use HiGHS directly through its own Python package | Free, runs on Windows, and lets us start from a plan we already have |
+| 18 | Add the "in one piece" rule only when a plan breaks it, then solve again | Writing it out for every possible piece in advance is impossible. This is the standard way round it |
+| 19 | For M moves, only consider giving an area to a rep who is at most M steps away | Nothing further can be reached and stay connected, so this loses no plans |
+| 20 | The quick search keeps the 150 fairest plans and the 150 with the smallest spread after each move | The gap alone looks only at two territories, so it can miss steps that pay off later |
+| 21 | One solver thread for each problem, several problems side by side | One thread gives repeatable steps. Answers marked "best found" can still differ on a slower computer, because time runs out |
+| 22 | Travel is the average straight line from a rep's home to their clinics, shown beside the gap | The plan said not to mix them into one score. A manager can weigh them |
+
+## After the stage 1 review
+
+An AI reviewer that had not written the code looked for faults. What changed is in `limits.md`. What did not:
+
+| # | Decision | Reason |
+|---|---|---|
+| 23 | Keep the sampling method, and say plainly what its lean means | Changing the method after seeing the results is not allowed, and no simple method draws all valid plans evenly on a map this size |
+| 24 | Keep the pass for the first three small maps, and add the harder maps beside it as a miss | The pass was real for the check as written. The new check is labelled as added later |
+| 25 | Our 2,000 random 12-area maps give 58% wins with three moves. The project brief had 68% | The random numbers are drawn differently (we use whole numbers from 1 to 9). A separate full listing by the reviewer gave 58.5% |
+| 26 | The run-to-run mark of 2 points says little for ranks near 0% or 100% | Only Nearest rep really tests it. We left the mark as written |

@@ -47,22 +47,36 @@ def clean_name(name: str) -> str:
     return re.sub(r"[^A-Z0-9]+", " ", str(name).upper()).strip()
 
 
+def read_table(path: Path) -> pd.DataFrame:
+    """A CSV as text, with a clear message if it is empty or not in UTF-8."""
+    try:
+        return pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+    except pd.errors.EmptyDataError as problem:
+        raise DataError(f"{path.name} is empty.") from problem
+    except UnicodeDecodeError as problem:
+        raise DataError(f"{path.name} is not saved as UTF-8 text. Save it again as CSV UTF-8.") from problem
+    except pd.errors.ParserError as problem:
+        raise DataError(f"{path.name} is not a readable CSV file: {problem}") from problem
+
+
 def read_clinics(path: Path, statuses: tuple[str, ...] = (ACTIVE,)) -> pd.DataFrame:
     """Licensed clinics, one row per ID, keeping the most recently loaded row."""
-    raw = pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+    raw = read_table(path)
     missing = sorted(set(CLINIC_COLUMNS) - set(raw.columns))
     if missing:
         raise DataError(f"{path.name} is missing these columns: {', '.join(missing)}.")
 
     clinics = raw[list(CLINIC_COLUMNS)].rename(columns=CLINIC_COLUMNS)
-    clinics = clinics[clinics["status"].isin(statuses)]
+    for column in ("clinic_id", "status"):
+        clinics[column] = clinics[column].str.strip()
+    if (clinics.loc[clinics["status"].isin(statuses), "clinic_id"] == "").any():
+        raise DataError(f"{path.name} has active clinics with no ID.")
+    # Newest row first, then status, so a clinic that was later cancelled does not count.
+    clinics = clinics.sort_values(["clinic_id", "loaded_at"], kind="stable")
+    clinics = clinics.drop_duplicates("clinic_id", keep="last")
+    clinics = clinics[clinics["status"].isin(statuses)].reset_index(drop=True)
     if clinics.empty:
         raise DataError(f"{path.name} has no clinics with status {', '.join(statuses)}.")
-    if (clinics["clinic_id"].str.strip() == "").any():
-        raise DataError(f"{path.name} has active clinics with no ID.")
-
-    clinics = clinics.sort_values(["clinic_id", "loaded_at"], kind="stable")
-    clinics = clinics.drop_duplicates("clinic_id", keep="last").reset_index(drop=True)
 
     for column in ("latitude", "longitude"):
         clinics[column] = pd.to_numeric(clinics[column], errors="coerce")
@@ -99,6 +113,10 @@ def read_communities(path: Path) -> gpd.GeoDataFrame:
         ]
         if not pieces or "COMM_NUM" not in fields or "CNAME_E" not in fields:
             raise DataError(f"{path.name} has a community without a code, a name or a shape.")
+        if not fields["COMM_NUM"].isdigit():
+            raise DataError(f"{path.name} has a community code that is not a number: {fields['COMM_NUM']!r}.")
+        if not clean_name(fields["CNAME_E"]):
+            raise DataError(f"{path.name} has no English name for community {fields['COMM_NUM']}.")
         rows.append(
             {
                 "area_id": int(fields["COMM_NUM"]),
@@ -112,6 +130,9 @@ def read_communities(path: Path) -> gpd.GeoDataFrame:
     communities = gpd.GeoDataFrame(rows, crs=4326)
     if communities["area_id"].duplicated().any():
         raise DataError(f"{path.name} has the same community code twice.")
+    same_name = communities.loc[communities["name"].map(clean_name).duplicated(keep=False), "name"]
+    if len(same_name):
+        raise DataError(f"{path.name} has two communities with the same name: {', '.join(sorted(set(same_name)))}.")
     communities["was_repaired"] = ~communities.is_valid
     communities["geometry"] = communities.geometry.apply(make_valid)
     return communities.sort_values("area_id", ignore_index=True).to_crs(LOCAL_METRES)

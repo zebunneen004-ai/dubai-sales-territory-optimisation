@@ -32,6 +32,8 @@ def check_city(graph: nx.Graph, work: Mapping[Hashable, float], reps: int, limit
     if not nx.is_connected(graph):
         pieces = nx.number_connected_components(graph)
         raise PlanError(f"The map is in {pieces} separate pieces. Add links to join them up.")
+    if any(area not in work or not work[area] >= 0 for area in graph):  # also catches missing values
+        raise PlanError("Every area needs an amount of work of zero or more.")
     total = sum(work.values())
     if total <= 0:
         raise PlanError("There is no work anywhere, so territories cannot be compared.")
@@ -70,9 +72,15 @@ def sample_plans(
     average = sum(work.values()) / reps
 
     generator = random.Random(seed)
-    start = recursive_tree_part(
-        Graph.from_networkx(plain), range(reps), average, WORK, limit, rng=generator
-    )
+    try:
+        start = recursive_tree_part(
+            Graph.from_networkx(plain), range(reps), average, WORK, limit, rng=generator
+        )
+    except RuntimeError as problem:
+        raise PlanError(
+            f"No starting plan was found with every rep within {limit:.0%} of the average. "
+            "Use fewer reps or a looser limit."
+        ) from problem
     chain = MarkovChain(
         proposal_fn=partial(recom, pop_col=WORK, pop_target=average, epsilon=limit),
         constraints=[constraints.contiguous],

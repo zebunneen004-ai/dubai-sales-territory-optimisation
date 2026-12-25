@@ -4,6 +4,7 @@ A change is a set of (area, new rep) pairs. A plan stays valid if every territor
 is in one piece and its number of clinics is inside the workload limit.
 """
 
+from collections import Counter
 from collections.abc import Hashable, Mapping
 from dataclasses import dataclass
 
@@ -15,6 +16,10 @@ from territory.measures import gap, territory_totals
 Move = tuple[Hashable, Hashable]
 Change = tuple[Move, ...]
 TIE = 1e-9
+
+
+class MoveError(ValueError):
+    """The plan or the numbers cannot be used. The message says why."""
 
 
 @dataclass(frozen=True)
@@ -56,14 +61,30 @@ def in_one_piece(plan: Mapping, graph: nx.Graph, reps: set) -> bool:
     return True
 
 
+def check_plan(city: City, plan: Mapping) -> None:
+    """Stop with a clear message instead of giving a silent wrong answer."""
+    if set(plan) != set(city.graph):
+        raise MoveError("The plan and the map do not cover the same areas.")
+    for name, values in (("potential", city.points), ("clinics", city.work)):
+        if any(area not in values or not values[area] >= 0 for area in plan):  # also catches missing values
+            raise MoveError(f"Every area needs a number of zero or more for {name}.")
+        if not sum(values[area] for area in plan) > 0:
+            raise MoveError(f"There is no {name} anywhere, so nothing can be compared.")
+    if len(set(plan.values())) < 2:
+        raise MoveError("There must be at least two reps. With one rep there is nothing to compare.")
+    if not in_one_piece(plan, city.graph, set(plan.values())):
+        raise MoveError("A territory in this plan is in more than one piece. Join it up first.")
+
+
 def possible_changes(city: City, plan: Mapping, most_moves: int) -> dict[int, list[Change]]:
     """Every set of moves in which each area joins a territory it touches.
 
     We do not check yet that the losing territory stays in one piece, because a
-    later move in the same set can repair that. Every valid plan where each rep
-    keeps at least one area is reachable this way: the areas a rep gains must
-    link back to the ones they kept.
+    later move in the same set can repair that. This reaches every valid plan: the
+    areas a rep gains must link back to the ones they kept. A rep who gives up every
+    area can start again anywhere, so that case is added separately.
     """
+    sizes = Counter(plan.values())
     levels: dict[int, set[Change]] = {0: {()}}
     for size in range(1, most_moves + 1):
         larger: set[Change] = set()
@@ -85,6 +106,10 @@ def possible_changes(city: City, plan: Mapping, most_moves: int) -> dict[int, li
             new_moves = {(area, rep) for area, reps in reached.items() for rep in reps}
             if size > 1:
                 new_moves |= {move for (move,) in levels[1] if move[0] not in moved}
+            given_up = Counter(plan[area] for area in moved)
+            for rep, count in given_up.items():
+                if count == sizes[rep]:
+                    new_moves |= {(a, rep) for a in plan if a not in moved and a not in city.locked}
             for move in new_moves:
                 larger.add(tuple(sorted((*change, move))))
         levels[size] = larger
@@ -97,7 +122,7 @@ def _touching(city: City, plan: Mapping, change: Change) -> bool:
     return in_one_piece(apply_change(plan, change), city.graph, reps)
 
 
-def _describe(city: City, plan: Mapping, change: Change) -> Fix:
+def describe(city: City, plan: Mapping, change: Change) -> Fix:
     after = apply_change(plan, change)
     return Fix(
         change=change,
@@ -115,13 +140,14 @@ def best_fixes(
 
     Equal gaps are settled by fewer clinics changing rep, then by area code.
     """
+    check_plan(city, plan)
     reps = sorted(set(plan.values()))
     column = {rep: number for number, rep in enumerate(reps)}
     lowest, highest = city.work_range(len(reps))
     points = np.array([territory_totals(plan, city.points)[rep] for rep in reps])
     work = np.array([territory_totals(plan, city.work)[rep] for rep in reps])
 
-    best = [_describe(city, plan, ())]
+    best = [describe(city, plan, ())]
     for size, changes in possible_changes(city, plan, most_moves).items():
         if size == 0:
             continue
@@ -153,13 +179,13 @@ def best_fixes(
         winner = next(
             (changes[i] for i in order if allowed[i] and _touching(city, plan, changes[i])), None
         )
-        best.append(_describe(city, plan, winner) if winner else best[-1])
+        best.append(describe(city, plan, winner) if winner else best[-1])
     return best
 
 
 def simple_fixes(city: City, plan: Mapping, most_moves: int) -> list[Fix]:
     """Repeat the single best move. This is what a careful person would do by hand."""
-    fixes, change = [_describe(city, plan, ())], dict()
+    fixes, change = [describe(city, plan, ())], dict()
     current = dict(plan)
     for _ in range(most_moves):
         step = best_fixes(city, current, 1)[1]
@@ -168,5 +194,26 @@ def simple_fixes(city: City, plan: Mapping, most_moves: int) -> list[Fix]:
             if rep == plan[area]:
                 del change[area]  # moved back to where it started
         current = apply_change(plan, tuple(change.items()))
-        fixes.append(_describe(city, plan, tuple(sorted(change.items()))))
+        fixes.append(describe(city, plan, tuple(sorted(change.items()))))
     return fixes
+
+
+def in_order(city: City, plan: Mapping, change: Change) -> tuple[list[Move], bool]:
+    """The moves in an order that keeps every territory in one piece at each step.
+
+    Returns False if there is no such order, so they must all happen together.
+    """
+
+    def order(current: dict, left: frozenset) -> list[Move] | None:
+        if not left:
+            return []
+        for area, rep in sorted(left):
+            after = {**current, area: rep}
+            if in_one_piece(after, city.graph, {current[area], rep}):
+                rest = order(after, left - {(area, rep)})
+                if rest is not None:
+                    return [(area, rep), *rest]
+        return None
+
+    found = order(dict(plan), frozenset(change))
+    return (found, True) if found is not None else (sorted(change), False)

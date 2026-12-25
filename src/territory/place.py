@@ -32,6 +32,7 @@ def place_clinics(
     4. the address line is exactly a community name, or on our list
     """
     exact = {clean_name(name): area for name, area in zip(communities["name"], communities["area_id"])}
+    exact.pop("", None)  # a blank or Arabic-only name must never match anything
     listed = dict(zip(aliases["key"], aliases["area_id"]))
     kind = dict(zip(aliases["key"], aliases["kind"]))
 

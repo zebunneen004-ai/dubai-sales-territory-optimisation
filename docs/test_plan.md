@@ -79,6 +79,16 @@ Every territory must have a clinic count within 25% of the average. If any of th
 
 One short trial had already been seen when this was written: 5,000 plans on map 1 gave 79% against the exact 82%.
 
+## Added after review: harder small maps
+
+Added on 25 December 2026, **after** the results. It does not replace the check above, whose pass stands as recorded.
+
+An AI review pointed out that all three small maps give every area the same work and use a 25% limit, while the official Dubai rank has very uneven work and an 85% limit. It had already seen this version miss on some maps.
+
+- Six maps: 3 rows of 4 with seeds 1 to 4, and 4 rows of 4 with seeds 1 and 2. Potential and work are whole numbers from 1 to 9. The company plan is the rows.
+- Each map is tried under both limits we use for Dubai, 85% and 25%.
+- Same recipe: 4 runs of 50,000, averaged, against a full list of every plan. Same mark: within 3 points.
+
 ---
 
 # Stage 2: the best fix

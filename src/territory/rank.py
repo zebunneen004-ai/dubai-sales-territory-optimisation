@@ -27,7 +27,7 @@ from territory.sample import (
     spreads,
     totals_by_plan,
 )
-from territory.small_maps import SMALL_MAPS, check_small_map
+from territory.small_maps import HARD_MAPS, SMALL_MAPS, check_hard_map, check_small_map
 from territory.study import Study, load_study
 
 MAIN_LIMIT = 0.85
@@ -133,6 +133,24 @@ def _check_map(name: str) -> dict:
     return check_small_map(name, SEEDS, STEPS)
 
 
+def _check_hard_map(task: tuple[int, int, int, float]) -> dict:
+    return check_hard_map(task, SEEDS, STEPS)
+
+
+def _uneven_share(_: int) -> float:
+    """Share of the sampled plans whose workload is more uneven than the lead plan's."""
+    study = load_study()
+    own = furthest_from_average(study.plans["district-6"], study.clinics)
+    shares = []
+    for seed in SEEDS:
+        run = load_run(6, MAIN_LIMIT, seed)
+        work = np.array([study.clinics[area] for area in run.areas])
+        totals = totals_by_plan(run.labels, work, 6)
+        furthest = np.abs(totals / totals.mean(axis=1, keepdims=True) - 1).max(axis=1)
+        shares.append(float((furthest > own + 1e-9).mean()))
+    return float(np.mean(shares))
+
+
 def _same_seed_twice(_: int) -> bool:
     study = load_study()
     again = sample_plans(study.graph, study.clinics, 6, MAIN_LIMIT, STEPS, SEEDS[0])
@@ -148,10 +166,13 @@ def main(reuse: bool = False) -> None:
         if not reuse:
             list(pool.map(_run_and_save, tasks))
         small_maps = pool.map(_check_map, SMALL_MAPS)
+        hard_maps = pool.map(_check_hard_map, HARD_MAPS)
         repeatable = pool.map(_same_seed_twice, [0])
+        uneven = pool.map(_uneven_share, [0])
         broken = list(pool.map(_check_run, tasks))
         ranked = list(pool.map(rank_setting, SETTINGS))
-        small_maps, repeatable = list(small_maps), next(repeatable)
+        small_maps, hard_maps = list(small_maps), list(hard_maps)
+        repeatable, uneven = next(repeatable), next(uneven)
 
     ranking = pd.DataFrame([row for rows, _ in ranked for row in rows])
     settling = [row for _, rows in ranked for row in rows]
@@ -172,6 +193,9 @@ def main(reuse: bool = False) -> None:
         "plans_checked": len(tasks) * STEPS,
         "plans_breaking_a_rule": sum(broken),
         "no_broken_plans_pass": sum(broken) == 0,
+        "hard_maps_added_after_review": hard_maps,
+        "hard_maps_within_3_points": [bool(abs(m["difference"]) <= 0.03) for m in hard_maps],
+        "sampled_plans_with_more_uneven_work": uneven,
     }
     (RESULTS / "sampling_checks.json").write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(checks, indent=2))

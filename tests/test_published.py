@@ -4,14 +4,14 @@ import subprocess
 
 import pytest
 
-from territory.facts import percent, stage_one
+from territory.facts import percent, collect
 from territory.paths import ROOT
 from territory.report import memo_text, page_body, results_text
 
 
 @pytest.fixture(scope="module")
 def facts():
-    return stage_one()
+    return collect()
 
 
 def text(path: str) -> str:

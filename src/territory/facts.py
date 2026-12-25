@@ -5,13 +5,16 @@ Text never contains typed-in results. If a number changes, the words change with
 
 import json
 
-import numpy as np
 import pandas as pd
 
 from territory.estimate import VERSIONS
 from territory.measures import territory_totals
+from territory.moves import in_order
 from territory.paths import RESULTS
+from territory.plans import furthest_from_average
 from territory.study import Study, load_study
+from territory.suggest import study_city
+from territory.tradeoff import read_moves
 
 LEAD_PLAN = "district"  # chosen before any rank was seen, see docs/decisions.md
 LOOSE, STRICT = 0.85, 0.25
@@ -46,56 +49,67 @@ def largest_swing(ranking: pd.DataFrame, plan: str, limit: float) -> float:
     return max(abs(rank_of(ranking, plan, limit, v)["less_fair_than"] - main) for v in others)
 
 
-def stage_one() -> dict:
-    """Everything stage 1 publishes."""
+def tradeoff_rows(table: pd.DataFrame, plan: str, method: str = "best") -> pd.DataFrame:
+    """One line of the trade-off chart: a plan's gap for each number of moves."""
+    return table.query("plan == @plan and method == @method and clinic_limit == ''")
+
+
+def collect() -> dict:
+    """Everything the page, the memo and the results write-up quote."""
     study: Study = load_study()
-    fixes = pd.read_csv(RESULTS / "fixes.csv", keep_default_na=False)
     ranking = pd.read_csv(RESULTS / "ranking.csv")
-    lead = study.plans[f"{LEAD_PLAN}-6"]
-    totals = territory_totals(lead, study.points())
-    chosen = fixes.query("plan == @LEAD_PLAN and method == 'best' and allowed == '3 moves'").iloc[0]
-    moves = [tuple(int(part) for part in move.split(">")) for move in chosen["moves"].split("; ")]
-    after = {**lead, **dict(moves)}
-    after_totals = territory_totals(after, study.points())
+    tradeoff = pd.read_csv(RESULTS / "tradeoff.csv", keep_default_na=False)
+    tradeoff_checks = read_json("tradeoff_checks.json")
     separate = read_json("separate_sampling.json")
+
+    lead = study.plans[f"{LEAD_PLAN}-6"]
+    line = tradeoff_rows(tradeoff, LEAD_PLAN)
+    today, chosen = line.iloc[0], line.iloc[tradeoff_checks["where_to_stop"][LEAD_PLAN]]
+    change = tuple(sorted(read_moves(chosen["moves"]).items()))
+    after = {**lead, **dict(change)}
+    totals, after_totals = (territory_totals(plan, study.points()) for plan in (lead, after))
     richest, poorest = max(totals, key=totals.get), min(totals, key=totals.get)
+    clinics, clinics_after = (territory_totals(plan, study.clinics) for plan in (lead, after))
+    average = sum(clinics.values()) / len(clinics)
+    furthest_after = max(clinics_after, key=lambda rep: abs(clinics_after[rep] - average))
+    other = pd.read_csv(RESULTS / "fix_other_weights.csv").query("plan == @LEAD_PLAN")
+    cuts = other[~other["version"].isin(["main", "equal"])]["cut"]
     return {
         "study": study,
-        "fixes": fixes,
+        "fixes": pd.read_csv(RESULTS / "fixes.csv", keep_default_na=False),
         "ranking": ranking,
-        "reasons": pd.read_csv(RESULTS / "reasons.csv"),
         "checks": read_json("sampling_checks.json"),
         "simple_test": read_json("simple_fix_test.json"),
         "separate": separate,
         "data": read_json("data_report.json"),
+        "tradeoff": tradeoff,
+        "tradeoff_checks": tradeoff_checks,
+        "other_weights": other,
         "lead": lead,
         "after": after,
-        "moves": moves,
+        "moves": in_order(study_city(study), lead, change)[0],
         "totals": totals,
-        "after_totals": after_totals,
         "richest": richest,
         "poorest": poorest,
         "times": totals[richest] / totals[poorest],
         "after_times": max(after_totals.values()) / min(after_totals.values()),
-        "gap": chosen_gap(fixes, "0 moves"),
+        "gap": float(today["gap"]),
         "after_gap": float(chosen["gap"]),
-        "cut": 1 - float(chosen["gap"]) / chosen_gap(fixes, "0 moves"),
+        "cut": 1 - float(chosen["gap"]) / float(today["gap"]),
+        "least_cut": float(cuts.min()),
+        "most_cut": float(cuts.max()),
+        "equal_cut": float(other.set_index("version").loc["equal", "cut"]),
+        "proven": bool(chosen["proven"]),
+        "km_before": float(today["average_km"]),
+        "km_after": float(chosen["average_km"]),
         "loose": float(rank_of(ranking, LEAD_PLAN, LOOSE)["less_fair_than"]),
         "strict": float(rank_of(ranking, LEAD_PLAN, STRICT)["less_fair_than"]),
         "strict_bigger_gap": float(rank_of(ranking, LEAD_PLAN, STRICT, "bigger_gap")["less_fair_than"]),
-        "separate_difference": max(abs(r["published"] - r["separate_code"]) for r in separate),
         "after_loose": float(chosen["less_fair_than"]),
         "after_strict": float(chosen["less_fair_than_strict"]),
+        "separate_difference": max(abs(r["published"] - r["separate_code"]) for r in separate),
         "clinics_moved": int(chosen["clinics_moved"]),
-        "points_moved": float(chosen["points_share_moved"]),
-        "furthest": float(np.max(np.abs(_work(study, lead) / _work(study, lead).mean() - 1))),
+        "furthest": furthest_from_average(lead, study.clinics),
+        "furthest_after": furthest_from_average(after, study.clinics),
+        "furthest_after_rep": furthest_after,
     }
-
-
-def chosen_gap(fixes: pd.DataFrame, allowed: str) -> float:
-    row = fixes.query("plan == @LEAD_PLAN and method == 'best' and allowed == @allowed")
-    return float(row.iloc[0]["gap"])
-
-
-def _work(study: Study, plan: dict[int, int]) -> np.ndarray:
-    return np.array(list(territory_totals(plan, study.clinics).values()))

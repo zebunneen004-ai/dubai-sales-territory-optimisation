@@ -14,7 +14,7 @@ import pandas as pd
 
 from territory.example import example_city
 from territory.measures import areas_moved, spread, territory_totals
-from territory.moves import City, Fix, best_fixes, simple_fixes
+from territory.moves import City, Fix, best_fixes, in_order, simple_fixes
 from territory.paths import RESULTS
 from territory.plans import PLAN_NAMES
 from territory.rank import MAIN_LIMIT, SEEDS, STEPS, load_run
@@ -38,7 +38,7 @@ def study_city(study: Study, limit: float = MAIN_LIMIT) -> City:
 
 
 def explain(study: Study, plan: dict[int, int], fix: Fix) -> list[str]:
-    """One plain sentence for each move, using the totals before any move."""
+    """A plain reason for each move, in a workable order, using the totals before any move."""
     points = study.points()
     totals = territory_totals(plan, points)
     order = sorted(totals, key=totals.get)
@@ -46,16 +46,20 @@ def explain(study: Study, plan: dict[int, int], fix: Fix) -> list[str]:
     ranks = ("second", "third", "fourth", "fifth", "sixth", "seventh", "eighth")
     for position, rep in enumerate(reversed(order[1:-1])):
         places[rep] = f"the {ranks[position]} richest"
-    sentences = []
-    for area, rep in fix.change:
+    sentences, moved = [], {}
+    ordered, step_by_step = in_order(study_city(study), plan, fix.change)
+    for area, rep in ordered:
         old = plan[area]
         clinics = study.clinics[area]
-        touches_now = any(plan[other] == rep for other in study.graph[area])
-        border = (
-            "It borders both."
-            if touches_now
-            else f"It borders {rep_name(rep)} once the other moves are made."
-        )
+        if any(plan[other] == rep for other in study.graph[area]):
+            border = f"It already borders {rep_name(rep)}."
+        elif first := [study.names[n] for n in study.graph[area] if moved.get(n) == rep]:
+            border = f"It borders {rep_name(rep)} once {first[0]} has moved."
+        else:
+            border = f"It borders {rep_name(rep)} once the other moves are made."
+        if not step_by_step:
+            border += " All the moves must happen together."
+        moved[area] = rep
         sentences.append(
             f"{study.names[area]} goes from {rep_name(old)} to {rep_name(rep)}. "
             f"It moves {points[area]:.1f} points and {clinics} clinic{'' if clinics == 1 else 's'} "

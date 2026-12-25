@@ -177,3 +177,55 @@ def settling_chart(settling: pd.DataFrame, plan: str) -> str:
         f'<text class="tick" x="{(left + width) / 2}" y="{height - 4}">Plans sampled so far in each run</text>'
         "</svg>"
     )
+
+
+def tradeoff_chart(best: pd.DataFrame, simple: pd.DataFrame, stop: int) -> str:
+    """The gap left after each extra move, for the best plan and for the simple fix."""
+    width, height, left, right, top, bottom = 640, 300, 48, 92, 16, 44
+    ceiling = np.ceil(best["gap"].max() * 5) / 5
+    most = int(best["moves_allowed"].max())
+
+    def across(moves: float) -> float:
+        return left + moves / most * (width - left - right)
+
+    def up(gap: float) -> float:
+        return height - bottom - gap / ceiling * (height - top - bottom)
+
+    grid = "".join(
+        f'<line class="grid" x1="{left}" x2="{width - right}" y1="{up(v):.1f}" y2="{up(v):.1f}"/>'
+        f'<text class="tick side" x="{left - 8}" y="{up(v) + 4:.1f}">{v:.0%}</text>'
+        for v in np.linspace(0, ceiling, 6)
+    )
+    ticks = "".join(
+        f'<text class="tick" x="{across(m):.1f}" y="{height - bottom + 18}">{m}</text>'
+        for m in range(most + 1)
+    )
+    lines, dots = "", ""
+    for name, rows in (("simple", simple), ("best", best)):
+        path = " ".join(f"{across(r.moves_allowed):.1f},{up(r.gap):.1f}" for r in rows.itertuples())
+        lines += f'<polyline class="line {name}" points="{path}"/>'
+        for r in rows.itertuples():
+            proof = ("proven best" if r.proven else "best found") if name == "best" else "simple fix"
+            dots += (
+                f'<g data-tip="{r.moves_allowed} moves, gap {r.gap:.0%}|{proof}, {r.clinics_moved} clinics '
+                f'change rep"><circle class="hit" cx="{across(r.moves_allowed):.1f}" cy="{up(r.gap):.1f}" '
+                f'r="12"/><circle class="dot {name}{"" if name == "simple" or r.proven else " open"}" '
+                f'cx="{across(r.moves_allowed):.1f}" cy="{up(r.gap):.1f}" r="4.5"/></g>'
+            )
+    # Name each line at its right-hand end, and keep the two names apart.
+    ends = {"best": up(best["gap"].iloc[-1]), "simple": up(simple["gap"].iloc[-1])}
+    ends["simple"] = min(ends["simple"], ends["best"] - 16)
+    names = "".join(
+        f'<text class="note" x="{width - right + 10}" y="{ends[key] + 4:.1f}">{label}</text>'
+        for key, label in (("best", "Best plan"), ("simple", "Simple fix"))
+    )
+    x = across(stop)
+    mark = (
+        f'<line class="marker stop" x1="{x:.1f}" x2="{x:.1f}" y1="{top}" y2="{height - bottom}"/>'
+        f'<text class="note" x="{x + 7:.1f}" y="{top + 10}">A sensible place to stop</text>'
+    )
+    return (
+        f'<svg class="chart wide" viewBox="0 0 {width} {height}" role="img" '
+        f'aria-label="Gap left after each extra move">{grid}{mark}{lines}{dots}{names}{ticks}'
+        f'<text class="tick" x="{(left + width - right) / 2}" y="{height - 6}">Areas moved</text></svg>'
+    )

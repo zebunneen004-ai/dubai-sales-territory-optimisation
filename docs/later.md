@@ -7,3 +7,4 @@ Ideas that are not in scope.
 - Drive times instead of straight lines.
 - A clear answer on what status `FAC_ACT_AEX` means.
 - Other emirates.
+- "How many moves until every rep is within 25% of the average number of clinics?" Our lead plan breaks that limit today.

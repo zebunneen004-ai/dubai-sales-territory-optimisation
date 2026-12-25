@@ -49,7 +49,7 @@ So our main list probably misses about one licensed clinic in five. We ranked th
 
 An earlier look placed about 91%. The rest of the gain comes from the file's own area IDs, which show that names like "Jumeirah First" and "Jumeira First" are one place.
 
-**Who is missing:** 85 of the 114 have no area name at all. By type: 32 polyclinics, 20 pharmacies, 14 opticians, 11 home care providers and 37 others, including one small hospital (Aster Cedars, Jebel Ali).
+**Who is missing:** 85 of the 114 have no area name at all. By type: 32 polyclinics, 22 pharmacies, 15 opticians, 11 home care providers and 34 others, including one small hospital (Aster Cedars, Jebel Ali).
 
 ## The map
 

@@ -7,7 +7,7 @@ python -m territory --reuse   keep the plans already sampled, which saves most o
 import sys
 import time
 
-from territory import data_report, database, rank, report, suggest
+from territory import data_report, database, rank, report, suggest, tradeoff
 from territory.example import analyse_example
 from territory.paths import BUILT, RAW
 from territory.study import export_study
@@ -31,6 +31,7 @@ def rebuild(reuse: bool) -> None:
     step("The 12-area example", lambda: print(analyse_example()))
     step("Ranking against sampled plans", lambda: rank.main(reuse))
     step("Suggested moves", suggest.main)
+    step("What each extra move buys", tradeoff.main)
     step("Page, memo and results", report.main)
 
 

@@ -14,7 +14,7 @@ VERSIONS = {
     "bigger_gap": "Much bigger gap between small and large",
     "no_big_hospitals": "Hospitals over 100 beds left out",
     "capped": "No clinic above a small hospital",
-    WITH_AEX: "FAC_ACT_AEX clinics added",
+    WITH_AEX: "Clinics with the unexplained status added",
 }
 
 
@@ -46,6 +46,14 @@ def points_by_area(counts: pd.DataFrame, version: str = MAIN) -> pd.Series:
     """
     if version != WITH_AEX:
         counts = counts[counts["status"] == "FAC_ACT"]
-    points = counts["clinics"] * counts["size_group"].map(read_weights()[version])
+    size = counts["size_group"].map(read_weights()[version])
+    if size.isna().any():
+        unknown = sorted(counts.loc[size.isna(), "size_group"].astype(str).unique())
+        raise DataError(f"These size groups have no weight: {', '.join(unknown)}.")
+    if counts["clinics"].isna().any() or counts["area_id"].isna().any():
+        raise DataError("A count of clinics or its area is missing.")
+    points = counts["clinics"] * size
+    if not points.sum() > 0:
+        raise DataError("There is no potential anywhere, so nothing can be compared.")
     per_area = points.groupby(counts["area_id"]).sum()
     return per_area * TOTAL_POINTS / per_area.sum()

@@ -3,7 +3,7 @@
 from html import escape
 
 from territory.estimate import VERSIONS
-from territory.facts import LOOSE, STRICT, largest_swing, percent, rank_of
+from territory.facts import LEAD_PLAN, LOOSE, STRICT, largest_swing, percent, rank_of, tradeoff_rows
 from territory.plans import PLAN_NAMES
 from territory.suggest import rep_name
 
@@ -29,30 +29,50 @@ def html_table(header: list[str], rows: list[list], numeric: set[int]) -> str:
 
 
 def move_rows(f: dict) -> list[list]:
+    """Each move, in an order that keeps every territory in one piece."""
     study, points = f["study"], f["study"].points()
-    return [
-        [
-            study.names[area],
-            f"{rep_name(f['lead'][area])} to {rep_name(rep)}",
-            f"{points[area]:.0f}",
-            study.clinics[area],
-        ]
-        for area, rep in f["moves"]
-    ]
+    rows, moved = [], {}
+    for area, rep in f["moves"]:
+        waits_for = [study.names[n] for n in study.graph[area] if moved.get(n) == rep]
+        touches_now = any(f["lead"][n] == rep for n in study.graph[area])
+        rows.append(
+            [
+                study.names[area],
+                f"{rep_name(f['lead'][area])} to {rep_name(rep)}",
+                f"{points[area]:.0f}",
+                study.clinics[area],
+                "any time" if touches_now or not waits_for else f"after {waits_for[0]}",
+            ]
+        )
+        moved[area] = rep
+    return rows
+
+
+MOVE_HEADER = ["Area", "Move", "Points", "Clinics", "When"]
+HARD_HEADER = ["Map", "Rule", "Valid plans", "Exact rank", "Sampled rank", "Off by, in points"]
+PLAN_HEADER = ["Plan", "Gap today", "Loose rule", "Strict rule", "Sensible stop", "Gap after", "Clinics moved"]
+
+
+def marked_rank(f: dict, plan: str, limit: float) -> str:
+    """The rank, with a star if the plan breaks the rule it is being compared under."""
+    row = rank_of(f["ranking"], plan, limit)
+    return percent(row["less_fair_than"]) + (" *" if row["breaks_limit"] else "")
 
 
 def plan_rows(f: dict) -> list[list]:
     rows = []
     for plan, name in PLAN_NAMES.items():
-        best = f["fixes"].query("plan == @plan and method == 'best' and allowed == '3 moves'").iloc[0]
+        line = tradeoff_rows(f["tradeoff"], plan)
+        stop = line.iloc[f["tradeoff_checks"]["where_to_stop"][plan]]
         rows.append(
             [
                 name,
-                f"{rank_of(f['ranking'], plan, LOOSE)['value']:.0%}",
-                percent(rank_of(f["ranking"], plan, LOOSE)["less_fair_than"]),
-                percent(rank_of(f["ranking"], plan, STRICT)["less_fair_than"]),
-                f"{best['gap']:.0%}",
-                int(best["clinics_moved"]),
+                f"{line['gap'].iloc[0]:.0%}",
+                marked_rank(f, plan, LOOSE),
+                marked_rank(f, plan, STRICT),
+                f"{stop['moves_allowed']} moves",
+                f"{stop['gap']:.0%}",
+                stop["clinics_moved"],
             ]
         )
     return rows
@@ -101,18 +121,30 @@ def team_rows(f: dict) -> list[list]:
 
 
 def limit_rows(f: dict) -> list[list]:
-    rows = []
-    for limit in (0.15, 0.25, 0.35, 0.85):
-        row = [f"{limit:.0%}"]
-        for plan in PLAN_NAMES:
-            found = rank_of(f["ranking"], plan, limit)
-            row.append(percent(found["less_fair_than"]) + (" *" if found["breaks_limit"] else ""))
-        rows.append(row)
-    return rows
+    return [
+        [f"{limit:.0%}"] + [marked_rank(f, plan, limit) for plan in PLAN_NAMES]
+        for limit in (0.15, 0.25, 0.35, 0.85)
+    ]
+
+
+def hard_map_rows(f: dict) -> list[list]:
+    """The harder small maps, added after a review."""
+    return [
+        [m["map"], f"{m['limit']:.0%}", f"{m['plans']:,}", f"{m['exact']:.0%}", f"{m['sampled']:.0%}", f"{m['difference'] * 100:+.0f}"]
+        for m in f["checks"]["hard_maps_added_after_review"]
+    ]
+
+
+def other_weight_rows(f: dict) -> list[list]:
+    """What the recommended moves do to the gap under each set of estimates."""
+    return [
+        [VERSIONS[row.version], f"{row.before:.0%}", f"{row.after:.0%}", f"{row.cut:.0%}"]
+        for row in f["other_weights"].itertuples()
+    ]
 
 
 def check_rows(f: dict) -> list[list]:
-    checks, simple = f["checks"], f["simple_test"]
+    checks, simple, best = f["checks"], f["simple_test"], f["tradeoff_checks"]
     word = {True: "Pass", False: "Miss"}
     maps = checks["small_maps"]
     worst = max(abs(m["difference"]) for m in maps)
@@ -129,8 +161,14 @@ def check_rows(f: dict) -> list[list]:
         ["Sampled plans that break a rule", "none",
          f"{checks['plans_breaking_a_rule']} of {checks['plans_checked']:,}",
          word[checks["no_broken_plans_pass"]]],
-        ["Checking combinations of moves beats the simple fix", "gap 10% smaller",
+        ["Up to 3 moves: checking every combination beats the simple fix", "gap 10% smaller",
          f"{simple['average_improvement']:.1%} smaller", word[simple["passed"]]],
+        ["Up to 10 moves: the optimiser beats the simple fix", "gap 10% smaller",
+         f"{best['average_improvement']:.1%} smaller", word[best["passed"]]],
+        ["The optimiser agrees with the full search for 1 to 3 moves", "same gaps",
+         "same" if best["matches_stage_one_search"] else "different", word[best["matches_stage_one_search"]]],
+        ["Suggested plans that break a rule", "none", str(best["plans_breaking_a_rule"]),
+         word[best["plans_breaking_a_rule"] == 0]],
     ]
 
 
@@ -147,3 +185,30 @@ def simple_fix_rows(f: dict) -> list[list]:
             found = f["simple_test"][key][f"{moves} moves"]
             rows.append([name, moves, *(f"{found[k]:.0%}" for k in ("average", "median", "ours_wins"))])
     return rows
+
+
+def tradeoff_table(f: dict) -> list[list]:
+    """Each number of moves for the lead plan."""
+    best = tradeoff_rows(f["tradeoff"], LEAD_PLAN)
+    simple = tradeoff_rows(f["tradeoff"], LEAD_PLAN, "simple")
+    return [
+        [
+            ours.moves_allowed,
+            f"{ours.gap:.0%}",
+            "proven best" if ours.proven else f"best found, {ours.lowest_possible:.0%} not ruled out",
+            f"{plain.gap:.0%}",
+            ours.clinics_moved,
+            f"{ours.average_km:.1f} km",
+        ]
+        for ours, plain in zip(best.itertuples(), simple.itertuples())
+    ]
+
+
+def clinic_limit_rows(f: dict) -> list[list]:
+    """The best plan when only so many clinics may change rep."""
+    limited = f["tradeoff"].query("clinic_limit != ''")
+    return [
+        [PLAN_NAMES[row.plan], row.clinic_limit, f"{row.gap:.0%}", row.areas_moved, row.clinics_moved,
+         "proven best" if row.proven else "best found"]
+        for row in limited.itertuples()
+    ]

@@ -42,7 +42,7 @@ It can't show that a fairer plan earns more money. It doesn't know what any clin
 
 ## Run it
 
-You need Python 3.12 or newer. These lines work in Windows PowerShell and on Linux.
+You need Python 3.12 or newer. The commands are the same in Windows PowerShell and on Linux. So far they have only been tested on Linux.
 
 ```bash
 python -m pip install -e ".[dev]"

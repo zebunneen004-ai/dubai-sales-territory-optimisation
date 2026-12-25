@@ -65,6 +65,8 @@ def district_plan(graph: nx.Graph, homes: list[int], clinics: dict[int, int]) ->
     def size(key: int) -> tuple[int, int]:
         return sum(clinics[area] for area in groups[key]), key
 
+    if len(groups) < len(homes):
+        raise ValueError(f"There are {len(homes)} reps but only {len(groups)} city districts.")
     while len(groups) > len(homes):
         smallest = min(groups, key=size)
         touching = {
@@ -85,6 +87,8 @@ def district_plan(graph: nx.Graph, homes: list[int], clinics: dict[int, int]) ->
 
 def everyday_plans(graph: nx.Graph, clinics: dict[int, int], reps: int) -> tuple[list[int], dict]:
     """The rep homes and all three plans."""
+    if not nx.is_connected(graph):
+        raise ValueError("Some areas cannot be reached from the others. Add links to join them up.")
     homes = choose_homes(graph, clinics, reps)
     return homes, {
         "district": district_plan(graph, homes, clinics),

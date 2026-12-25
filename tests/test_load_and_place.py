@@ -152,3 +152,54 @@ def test_points_add_up_and_follow_the_weights():
     assert points_by_area(counts, "with_aex")[1] / points_by_area(counts, "with_aex")[2] == 20
     assert points_by_area(counts, "no_big_hospitals")[1] == 0
     assert read_weights().loc["hospital_large", "capped"] == 30
+
+
+def test_a_clinic_cancelled_later_does_not_count(tmp_path):
+    rows = [
+        clinic(1, "Middle", load_timestamp="2025-01-01"),
+        clinic(1, "Middle", load_timestamp="2026-01-01", status="FAC_CAN"),
+        clinic(2, "Middle", status="FAC_ACT "),
+        clinic(2, "Middle", id="0002 "),
+    ]
+    assert read_clinics(write_clinics(tmp_path / "c.csv", rows))["clinic_id"].tolist() == ["0002"]
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [(b"", "is empty"), ("id,status\n1,عيادة\n".encode("cp1256"), "not saved as UTF-8")],
+)
+def test_unreadable_clinic_files_say_why(tmp_path, content, message):
+    path = tmp_path / "c.csv"
+    path.write_bytes(content)
+    with pytest.raises(DataError, match=message):
+        read_clinics(path)
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [
+        ((315, "Middle", 55.24, 25.22), "two communities with the same name"),
+        ((315, "وسط", 55.24, 25.22), "no English name"),
+        (("X1", "NEW", 55.24, 25.22), "not a number"),
+    ],
+)
+def test_confusing_communities_are_refused(tmp_path, squares, extra, message):
+    with pytest.raises(DataError, match=message):
+        read_communities(write_communities(tmp_path / "m.kml", [*squares, extra]))
+
+
+def test_an_arabic_only_area_name_is_not_a_match(tmp_path, squares):
+    communities = read_communities(write_communities(tmp_path / "m.kml", squares))
+    clinics = read_clinics(write_clinics(tmp_path / "c.csv", [clinic(1, "الوسط"), clinic(2, "")]))
+    (tmp_path / "a.csv").write_text("name_in_clinic_file,area_id,kind,reason\n")
+    aliases = read_aliases(tmp_path / "a.csv", set(communities["area_id"]))
+    assert place_clinics(clinics, communities, aliases)["placed_by"].tolist() == ["unplaced"] * 2
+
+
+@pytest.mark.parametrize(
+    ("size_group", "count", "message"), [("typo", 5, "no weight"), ("small", float("nan"), "missing"), ("small", 0, "no potential")]
+)
+def test_counts_that_would_vanish_are_refused(size_group, count, message):
+    counts = pd.DataFrame({"area_id": [1], "status": ["FAC_ACT"], "size_group": [size_group], "clinics": [count]})
+    with pytest.raises(DataError, match=message):
+        points_by_area(counts)

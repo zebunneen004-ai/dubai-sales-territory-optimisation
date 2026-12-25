@@ -9,6 +9,7 @@ Run it with:  python checks/check_dubai.py
 
 import csv
 import json
+import math
 import random
 import re
 import sys
@@ -180,6 +181,40 @@ def check_fixes() -> None:
     print(f"matches  every rule and number for {len(table)} suggested fixes")
 
 
+def check_tradeoff() -> None:
+    """Stage 2: every rule, gap, clinic count and distance, from the saved moves alone."""
+    points, clinics, near = city()
+    every, table = plans(), rows("results/tradeoff.csv")
+    place = {int(r["area_id"]): (float(r["x"]), float(r["y"])) for r in rows("data/study/areas.csv")}
+    home = {r["rep_id"][-1]: int(r["home_area_id"]) for r in rows("data/study/reps.csv") if r["team_size"] == "6"}
+    best = {}
+    for row in table:
+        before = every[f"{row['plan']}-6"]
+        after = dict(before)
+        for move in filter(None, row["moves"].split("; ")):
+            area, rep = move.split(">")
+            after[int(area)] = "ABCDEF"[int(rep)]
+        moved = [area for area in before if before[area] != after[area]]
+        assert follows_rules(after, clinics, near, LIMIT), row
+        assert close(gap(after, points), row["gap"]) and close(spread(after, points), row["spread"])
+        assert len(moved) == int(row["areas_moved"]) <= int(row["moves_allowed"])
+        moved_clinics = sum(clinics[a] for a in moved)
+        assert moved_clinics == int(row["clinics_moved"]) <= float(row["clinic_limit"] or "inf")
+        far = sum(clinics[a] * math.dist(place[a], place[home[rep]]) for a, rep in after.items())
+        assert close(far / sum(clinics.values()) / 1000, row["average_km"], 1e-3), row
+        best[row["plan"], row["method"], row["moves_allowed"], row["clinic_limit"]] = float(row["gap"])
+        if row["method"] == "best":
+            assert float(row["lowest_possible"]) <= float(row["gap"]) + 1e-6
+    better = [
+        1 - best[plan, "best", str(n), ""] / best[plan, "simple", str(n), ""]
+        for plan in ("district", "nearest", "equal")
+        for n in range(2, 11)
+    ]
+    published = json.loads((ROOT / "results/tradeoff_checks.json").read_text(encoding="utf-8"))
+    assert close(sum(better) / len(better), published["average_improvement"], 1e-3)
+    print(f"matches  every rule and number for {len(table)} rows of tradeoff.csv")
+
+
 def own_recom(task: tuple[int, str, float]) -> dict[str, float]:
     """A separate, simple version of the sampling. Returns each plan's rank.
 
@@ -299,5 +334,6 @@ if __name__ == "__main__":
     check_raw_counts()
     check_ranking_values()
     check_fixes()
+    check_tradeoff()
     if "--quick" not in sys.argv:
         check_ranks()

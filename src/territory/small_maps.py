@@ -27,30 +27,61 @@ SMALL_MAPS: dict[str, tuple[Callable, int, int, int]] = {
 }
 
 
-def check_small_map(name: str, seeds: tuple[int, ...], steps: int) -> dict:
+def compare(name: str, city: tuple, reps: int, limit: float, plans: list[dict], seeds: tuple[int, ...], steps: int) -> dict:
     """Share of plans fairer than the company's plan: the exact answer and the sampled one."""
-    build, reps, fewest, most = SMALL_MAPS[name]
-    graph, potential, company = build()
+    graph, potential, work, company = city
     own = gap(territory_totals(company, potential).values())
-    every_gap = np.array(
-        [
-            gap(territory_totals(plan, potential).values())
-            for plan in all_plans(graph, reps, fewest, most)
-        ]
-    )
-    average_areas = len(graph) / reps
-    limit = (most - average_areas) / average_areas
+    exact = share_fairer(np.array([gap(territory_totals(p, potential).values()) for p in plans]), own)
     sampled = []
     for seed in seeds:
-        run = sample_plans(graph, dict.fromkeys(graph, 1), reps, limit, steps, seed)
+        run = sample_plans(graph, work, reps, limit, steps, seed)
         values = np.array([potential[area] for area in run.areas])
         sampled.append(share_fairer(gaps(totals_by_plan(run.labels, values, reps)), own))
-    exact = share_fairer(every_gap, own)
+    average = float(np.mean(sampled))
     return {
         "map": name,
-        "plans": len(every_gap),
+        "plans": len(plans),
         "exact": exact,
-        "sampled": float(np.mean(sampled)),
+        "sampled": average,
         "runs": sampled,
-        "difference": float(np.mean(sampled)) - exact,
+        "difference": average - exact,
     }
+
+
+def check_small_map(name: str, seeds: tuple[int, ...], steps: int) -> dict:
+    """One of the three maps in the test plan. Every area has the same work."""
+    build, reps, fewest, most = SMALL_MAPS[name]
+    graph, potential, company = build()
+    limit = most * reps / len(graph) - 1
+    plans = list(all_plans(graph, reps, fewest, most))
+    city = graph, potential, dict.fromkeys(graph, 1), company
+    return compare(name, city, reps, limit, plans, seeds, steps)
+
+
+# Added after a review pointed out that the maps above are easier than Dubai.
+# Here the work is uneven, under both of the limits we use for Dubai.
+HARD_MAPS = [
+    (rows, 4, seed, limit)
+    for limit in (0.85, 0.25)
+    for rows, seeds in ((3, (1, 2, 3, 4)), (4, (1, 2)))
+    for seed in seeds
+]
+
+
+def check_hard_map(task: tuple[int, int, int, float], seeds: tuple[int, ...], steps: int) -> dict:
+    """The same comparison with whole-number work from 1 to 9."""
+    rows, columns, seed, limit = task
+    graph = nx.grid_2d_graph(rows, columns)
+    dice = random.Random(seed)
+    potential = {area: dice.randint(1, 9) for area in sorted(graph)}
+    work = {area: dice.randint(1, 9) for area in sorted(graph)}
+    company = {area: area[0] for area in graph}
+    average = sum(work.values()) / rows
+    plans = [
+        plan
+        for plan in all_plans(graph, rows, 1, len(graph))
+        if all(abs(w / average - 1) <= limit + 1e-9 for w in territory_totals(plan, work).values())
+    ]
+    name = f"{rows * columns} areas, {rows} reps, seed {seed}"
+    city = graph, potential, work, company
+    return {"limit": limit, **compare(name, city, rows, limit, plans, seeds, steps)}
