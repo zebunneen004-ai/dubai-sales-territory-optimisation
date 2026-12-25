@@ -9,10 +9,11 @@ Short on purpose. Pass marks are in `test_plan.md`, choices in `decisions.md`, r
 - Stage 3: wrong estimates, reps leaving and joining, a hospital closing.
 - Stage 4: targets, headcount, app, exports. AI tester done, its findings fixed, see `app_checks.md`.
 - Four AI reviews of the whole project, findings fixed, see `ai_reviews.md`.
+- Rebuilt from a clean copy and the raw files in 50 minutes. Every plan, gap and rank came out the same. Only how low the solver could rule out gaps differed a little, because it stops on time.
 
 ## Next
 
-- Rebuild from a clean copy. Then the author decides whether to merge and publish.
+- The author decides whether to merge and publish.
 
 ## Still weak
 

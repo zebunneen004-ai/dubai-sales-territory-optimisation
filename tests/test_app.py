@@ -293,3 +293,9 @@ def test_trying_to_prove_never_forgets_what_was_known():
         assert prove(STUDY, CASE, start, frozenset()).lowest_possible >= start.lowest_possible
     finally:
         module.SOLVER_SECONDS = before
+
+
+def test_the_rep_table_on_screen_shows_the_same_numbers_as_the_map():
+    app = AppTest.from_file(MAIN, default_timeout=60).run()
+    table = next(d.value for d in app.dataframe if "Potential now" in d.value.columns)
+    assert table["Potential now"].tolist() == [round(value) for value in CASE.totals.values()]

@@ -378,7 +378,7 @@ def show(study: Study, case: Case, uploaded=None) -> None:
             "What it does": st.column_config.TextColumn(width="large"),
         })
         st.markdown("**What it means for each rep**")
-        reps = exports.rep_table(case, after)
+        reps = exports.rep_table(case, after).round(0)  # the table would cut decimals off, not round them
         st.dataframe(reps, hide_index=True, height="content", column_config={
             column: st.column_config.NumberColumn(format="localized", step=1) for column in reps.columns[1:]})
     download_place = st.container()

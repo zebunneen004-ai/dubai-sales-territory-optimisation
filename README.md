@@ -51,7 +51,7 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-This rebuilds everything from the counts in `data/study`, in about 40 minutes on four cores. It also recalculates the numbers with separately written code.
+This rebuilds everything from the counts in `data/study`, in about 50 minutes on four cores. It also recalculates the numbers with separately written code.
 
 ```bash
 python -m territory

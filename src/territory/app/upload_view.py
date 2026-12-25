@@ -142,7 +142,7 @@ def _today(case: Case) -> None:
     times = f"{totals[rich] / totals[poor]:.1f} times the potential of" if totals[poor] else "the most potential and none for"
     st.write(f"**Your list today: {plain(case.reps[rich])} has {times} {plain(case.reps[poor])}.** The gap is {gap(totals.values()):.0%} "
              "of an even share.")
-    st.dataframe(pd.DataFrame({"Rep": case.reps, "Potential": list(totals.values()), "Customers": list(work.values())}),
+    st.dataframe(pd.DataFrame({"Rep": case.reps, "Potential": list(totals.values()), "Customers": list(work.values())}).round(0),
                  hide_index=True, height="content", column_config={
                      name: st.column_config.NumberColumn(format="localized", step=1) for name in ("Potential", "Customers")})
 

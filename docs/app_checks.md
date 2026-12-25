@@ -9,13 +9,15 @@ The pass marks are in `test_plan.md`, stage 4, and were written before the app. 
 | Opening the example | 3 seconds | 2.9 seconds the first time, 0.5 after that | Pass, only just |
 | Moving an area by hand | 1 second | 0.5 to 0.97 seconds | Pass, only just |
 | Suggesting moves, with locked areas | 15 seconds | 0.3 to 2.9 seconds | Pass |
-| Quick rank for an uploaded list | 30 seconds on four cores | 31 seconds | **Miss** |
+| Quick rank for an uploaded list | 30 seconds on four cores | 31 seconds on the slowest list we timed, 18 on another | **Miss** |
 | Moves on 100 random plans with random locks | No rule broken | None broken | Pass |
 | 12 bad files | A clear message each | A clear message each | Pass |
 | Downloads | One page, same numbers, CSV loads back | All three | Pass |
 | Privacy | The browser contacts only this computer | No outside requests | Pass |
 
 We could make the quick rank faster by drawing fewer plans, but that would make it rougher just to pass. The app says "about half a minute" instead.
+
+We changed the app after the last AI reviews and timed it again. Opening took 2.0 seconds, a hand move 0.3 to 0.9, locking 2.3, each download under 0.4, and there were still no outside requests.
 
 ## What the AI tester found
 
