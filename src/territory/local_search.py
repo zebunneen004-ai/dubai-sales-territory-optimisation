@@ -31,8 +31,17 @@ def next_moves(city: City, original: Mapping, plan: Mapping) -> list[tuple]:
     ]
 
 
-def search(city: City, plan: Mapping, most_moves: int, most_clinics: float = float("inf")) -> list[Fix]:
-    """The best plan found with up to 0, 1, 2, ... moves."""
+def search(
+    city: City,
+    plan: Mapping,
+    most_moves: int,
+    most_clinics: float = float("inf"),
+    seen: set[frozenset] | None = None,
+) -> list[Fix]:
+    """The best plan found with up to 0, 1, 2, ... moves.
+
+    Pass a set as seen to collect every change that follows the rules along the way.
+    """
     reps = sorted(set(plan.values()))
     column = {rep: number for number, rep in enumerate(reps)}
     lowest, highest = city.work_range(len(reps))
@@ -67,6 +76,8 @@ def search(city: City, plan: Mapping, most_moves: int, most_clinics: float = flo
         spreads = all_points.std(axis=1)
         inside = ((all_work >= lowest) & (all_work <= highest)).all(axis=1)
 
+        if seen is not None:
+            seen.update(changes[i] for i in np.flatnonzero(inside))
         winner = min(np.flatnonzero(inside), key=lambda i: gaps[i], default=None)
         if winner is not None and gaps[winner] < best[-1].gap - 1e-9:
             best.append(describe(city, plan, tuple(sorted(changes[winner]))))
