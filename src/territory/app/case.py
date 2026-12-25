@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import re
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, replace
@@ -18,7 +19,7 @@ from territory.charts import short_number
 from territory.facts import LEAD_PLAN, STRICT, tradeoff_rows
 from territory.local_search import search
 from territory.measures import gap, territory_totals
-from territory.moves import City, Fix, describe, in_one_piece, in_order, simple_fixes
+from territory.moves import City, Fix, describe, in_order, simple_fixes
 from territory.optimise import BestPlan, solve_one, tidy
 from territory.paths import RESULTS
 from territory.plans import furthest_from_average
@@ -35,7 +36,12 @@ SOLVER_SECONDS = 8
 
 @dataclass(frozen=True)
 class Case:
-    """A plan with its numbers. Areas are numbered as in the study, reps from 0."""
+    """A plan with its numbers. Areas are numbered as in the study, reps from 0.
+
+    A real list can have two reps in one area, or a territory in two pieces. Every method here needs one rep
+    per area and whole territories, so "plan" is tidied up first. "held" keeps the list as it was: what each rep
+    has in each area. Everything we call "now" comes from held, and every customer who changes rep counts as moved.
+    """
 
     is_example: bool
     plan: dict[int, int]
@@ -45,16 +51,41 @@ class Case:
     loose_limit: float
     things: str = "customers"  # what is being visited
     notes: tuple[str, ...] = ()  # what the reader of the memo must know about the list
+    held: dict[tuple[int, int], tuple[float, float]] | None = None  # (area, rep): potential and customers
+    first_plan: dict[int, int] | None = None  # the rep with the most in each area, before any joining up
 
     @cached_property
     def key(self) -> str:
         """A short code for this plan and its numbers, so saved answers are never mixed up."""
-        text = repr((self.reps, sorted(self.plan.items()), sorted(self.points.items()), sorted(self.clinics.items())))
+        text = repr((self.reps, sorted(self.plan.items()), sorted(self.points.items()), sorted(self.clinics.items()),
+                     sorted((self.held or {}).items())))
         return sha256(text.encode()).hexdigest()[:16]
+
+    @cached_property
+    def holdings(self) -> dict[tuple[int, int], tuple[float, float]]:
+        return self.held or {(area, rep): (self.points[area], self.clinics[area]) for area, rep in self.plan.items()}
 
     @property
     def totals(self) -> dict[int, float]:
-        return territory_totals(self.plan, self.points)
+        """Each rep's potential now, as in the list."""
+        return {rep: sum(p for (_, r), (p, _) in self.holdings.items() if r == rep) for rep in range(len(self.reps))}
+
+    @property
+    def work(self) -> dict[int, float]:
+        """Each rep's customers now, as in the list."""
+        return {rep: sum(w for (_, r), (_, w) in self.holdings.items() if r == rep) for rep in range(len(self.reps))}
+
+    @property
+    def drawn_plan(self) -> dict[int, int]:
+        """What the map of today shows. An area with two reps is drawn for the one with the most there."""
+        return self.first_plan or self.plan
+
+    def changes(self, after: dict[int, int]) -> list[tuple[int, int, float, float]]:
+        """Every (area, old rep, potential, customers) that would change rep, compared with the list."""
+        found = [(area, rep, p, w) for (area, rep), (p, w) in self.holdings.items() if after[area] != rep and (p or w)]
+        listed = {area for area, *_ in found}
+        found += [(area, rep, 0.0, 0.0) for area, rep in self.plan.items() if after[area] != rep and area not in listed]
+        return sorted(found)
 
     def city(self, study: Study, locked: frozenset = frozenset()) -> City:
         return City(study.graph, self.points, self.clinics, self.loose_limit, locked)
@@ -69,6 +100,11 @@ class Rank:
     plans: int
     breaks_rule: bool
     runs_apart: float | None  # how far the quick runs were from each other
+
+
+def plain(text: str) -> str:
+    """Text from someone's file, safe to put in a page: no links, pictures or bold from odd names."""
+    return re.sub(r"([\\`*_{}\[\]()#+!|<>$~:&-])", r"\\\1", text)
 
 
 def example_case(study: Study) -> Case:
@@ -90,7 +126,10 @@ def loose_limit_for(plan: dict[int, int], clinics: dict[int, float]) -> float:
 
 def uploaded_case(found: ReadList) -> Case:
     limit = loose_limit_for(found.plan, found.visits)
-    return Case(False, dict(found.plan), found.points, found.visits, found.reps, limit, notes=list_notes(found))
+    number = {name: rep for rep, name in enumerate(found.reps)}
+    held = {(area, number[name]): amounts for (area, name), amounts in found.held.items() if name in number}
+    return Case(False, dict(found.plan), found.points, found.visits, found.reps, limit, notes=list_notes(found),
+                held=held, first_plan=dict(found.plan))
 
 
 def list_notes(found: ReadList) -> tuple[str, ...]:
@@ -99,11 +138,8 @@ def list_notes(found: ReadList) -> tuple[str, ...]:
     if left := len(found.left_out):
         notes.append(f"{left:,} of the {found.rows:,} rows in the list could not be used. "
                      f"They hold {found.value_left_out:.0%} of its total.")
-    if missing := len(set(found.rep_values) - set(found.reps)):
-        notes.append(f"{missing} {'rep in the list is' if missing == 1 else 'reps in the list are'} not shown here.")
-    if shared := len(found.shared):
-        notes.append(f"{shared} {'area' if shared == 1 else 'areas'} had more than one rep. "
-                     "Here each counts only for the rep with the most potential in it.")
+        if found.amounts_unread:
+            notes.append(f"{found.amounts_unread:,} of them had no amount we could read, so the real share is not known.")
     return (" ".join(notes),) if notes else ()
 
 
@@ -117,6 +153,25 @@ def sensible_stop(gaps: list[float]) -> int:
         if rest[extra] - rest[extra + 1] < STOP_BELOW * gaps[0]:
             return helps[0] + extra
     return len(gaps) - 1
+
+
+def tidying_words(case: Case) -> str:
+    """What it costs to give each area one rep and join up each territory, before any move. Empty if nothing changed."""
+    areas = {area for area, *_ in case.changes(case.plan)}
+    if not areas:
+        return ""
+    count = f"{len(areas)} {'area' if len(areas) == 1 else 'areas'}"
+    before, after = gap(case.totals.values()), gap(territory_totals(case.plan, case.points).values())
+    return (f"The changes include {count} moved only to give each area one rep and keep each territory in one piece. "
+            f"That alone takes the gap from {before:.0%} to {after:.0%}. The other moves start from there.")
+
+
+def choose_stop(case: Case, gaps: list[float]) -> int:
+    """Where the slider starts. It must beat the list as it is today, not only the tidied-up version."""
+    stop, today = sensible_stop(gaps), gap(case.totals.values())
+    if gaps[stop] < today:
+        return stop
+    return next((moves for moves, left in enumerate(gaps) if left < (1 - STOP_BELOW) * today), stop)
 
 
 def with_plan(case: Case, plan: dict[int, int]) -> Case:
@@ -182,9 +237,12 @@ def sampled_gaps_for(study: Study, case: Case) -> dict[float, list[np.ndarray]]:
     return {limit: runs for limit, runs in by_limit.items() if all(run is not None for run in runs)}
 
 
-def ranks(case: Case, plan: dict[int, int], sampled: dict[float, list[np.ndarray]]) -> list[Rank]:
-    own = gap(territory_totals(plan, case.points).values())
-    furthest = furthest_from_average(plan, case.clinics)
+def ranks(case: Case, plan: dict[int, int] | None, sampled: dict[float, list[np.ndarray]]) -> list[Rank]:
+    """How a plan compares with the sampled ones. No plan means today's list."""
+    totals = territory_totals(plan, case.points) if plan else case.totals
+    work = territory_totals(plan, case.clinics) if plan else case.work
+    own, average = gap(totals.values()), sum(work.values()) / len(work)
+    furthest = max(abs(w / average - 1) for w in work.values())
     found = []
     for limit, runs in sampled.items():
         shares = [share_fairer(run, own) for run in runs]
@@ -223,7 +281,9 @@ def prove(study: Study, case: Case, start: BestPlan, locked: frozenset) -> BestP
     if start.proven or start.moves_allowed == 0:
         return start
     city = case.city(study, locked)
-    return solve_one(city, case.plan, start.moves_allowed, float("inf"), start.fix, SOLVER_SECONDS)
+    answer = solve_one(city, case.plan, start.moves_allowed, float("inf"), start.fix, SOLVER_SECONDS)
+    known = min(max(start.lowest_possible, answer.lowest_possible), answer.fix.gap)  # never forget what we knew
+    return replace(answer, lowest_possible=known)
 
 
 def change_between(before: dict[int, int], after: dict[int, int]) -> tuple:
@@ -231,37 +291,43 @@ def change_between(before: dict[int, int], after: dict[int, int]) -> tuple:
 
 
 def move_table(study: Study, case: Case, after: dict[int, int]) -> pd.DataFrame:
-    """Each move with its size, when it can happen and what it does, in a workable order."""
+    """Everything that changes rep, in a workable order, with each rep's running total."""
     ordered, step_by_step = in_order(case.city(study), case.plan, change_between(case.plan, after))
-    totals, new_totals = case.totals, territory_totals(after, case.points)
-    rows, moved = [], {}
-
-    def change(rep: int) -> str:
-        return f"{case.reps[rep]} goes from {short_number(totals[rep])} to {short_number(new_totals.get(rep, 0))}"
-
+    when, moved = {}, {}
     for area, rep in ordered:
-        old = case.plan[area]
         first = [study.names[n] for n in study.graph[area] if moved.get(n) == rep]
         touches_now = any(case.plan[n] == rep for n in study.graph[area])
-        when = "Any time" if touches_now else f"After {first[0]}" if first else "With the others"
+        when[area] = "Any time" if touches_now else f"After {first[0]}" if first else "With the others"
         if not step_by_step:
-            when = "All together"
+            when[area] = "All together"
         moved[area] = rep
+
+    # Tidying up comes first: areas with two reps, and areas cut off from the rest of a territory.
+    place = {area: number for number, area in enumerate(when)}
+    changes = sorted(case.changes(after), key=lambda c: (place.get(c[0], -1), c[0], c[1]))
+    running, rows = case.totals, []
+    for area, old, potential, customers in changes:
+        new = after[area]
+        before = short_number(running[old]), short_number(running[new])
+        running[old] -= potential
+        running[new] += potential
+        what = (f"{case.reps[old]}: {before[0]} to {short_number(max(running[old], 0))}. "
+                f"{case.reps[new]}: {before[1]} to {short_number(running[new])}")
+        if not potential:
+            waiting = [study.names[other] for other, text in when.items() if text == f"After {study.names[area]}"]
+            what = f"Links {case.reps[new]} to {waiting[0]}" if waiting else "Keeps a territory in one piece"
+        shared = sum(a == area for a, _ in case.holdings) > 1
         rows.append(
             {
                 "Area": study.names[area],
                 "From": case.reps[old],
-                "To": case.reps[rep],
-                "Potential": round(case.points[area], 1),
-                case.things.capitalize(): case.clinics[area],
-                "When": when,
-                "What it does": f"{change(old)}. {change(rep)}.",
+                "To": case.reps[new],
+                "Potential": round(potential, 1),
+                case.things.capitalize(): customers,
+                "When": when.get(area) or ("First: one rep per area" if shared else "First: joins a territory up"),
+                "What it does": what,
             }
         )
-    for row in rows:
-        waiting = [other["Area"] for other in rows if other["When"] == f"After {row['Area']}"]
-        if waiting and row["Potential"] < 0.01 * sum(totals.values()):
-            row["What it does"] = f"Links {row['To']} to {waiting[0]}. " + row["What it does"]
     columns = ["Area", "From", "To", "Potential", case.things.capitalize(), "When", "What it does"]
     return pd.DataFrame(rows, columns=columns)
 
@@ -280,10 +346,6 @@ def rules_broken(study: Study, case: Case, after: dict[int, int], locked: frozen
     if moved_locked:
         problems.append(f"Locked areas have moved: {', '.join(moved_locked)}.")
     return problems
-
-
-def is_whole(study: Study, plan: dict[int, int]) -> bool:
-    return in_one_piece(plan, study.graph, set(plan.values()))
 
 
 def saved_stop() -> int:

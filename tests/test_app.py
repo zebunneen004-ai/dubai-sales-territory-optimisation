@@ -13,7 +13,7 @@ from streamlit.testing.v1 import AppTest
 
 from territory.app import exports
 from territory.app.case import (
-    allowed_reps, example_case, join_pieces, loose_pieces, move_table, ranks, rules_broken, sampled_gaps_for,
+    allowed_reps, choose_stop, example_case, join_pieces, loose_pieces, move_table, plain, prove, ranks, tidying_words, rules_broken, sampled_gaps_for,
     saved_stop, sensible_stop, tradeoff_line, uploaded_case, with_plan,
 )
 from territory.app.main import _notes, headline
@@ -190,9 +190,10 @@ def test_a_list_with_a_big_hole_says_so_on_the_screen_and_in_the_memo():
     next(b for b in app.button if b.label == "Use these areas and carry on").click().run()
     assert not app.exception
     assert "77%" in app.error[0].value and "Priya Nair" in app.error[0].value
+    assert len(app.metric) == 0  # a rep is missing, so there is still no answer to misuse
     case = uploaded_case(uploaded(rows.encode())[1])
     text = " ".join(pdf_text(case, case.plan)[1].split())
-    assert "1 of the 3 rows in the list could not be used. They hold 77% of its total. 1 rep in the list is not shown" in text
+    assert "1 of the 3 rows in the list could not be used. They hold 77% of its total." in text
 
 
 def test_the_stop_looks_past_moves_that_do_nothing_alone():
@@ -206,7 +207,86 @@ def test_a_rep_spelled_two_ways_can_be_joined():
     app = AppTest.from_file(MAIN, default_timeout=60).run()
     app.segmented_control[0].set_value("My own list").run()
     app.file_uploader[0].set_value(("mine.csv", rows.encode(), "text/csv")).run()
-    assert "Omar Said has 5.0 times the potential of Fatima Hasan." in app.title[1].value
+    assert "Fatima Hassan has 5.0 times the potential of Fatima Hasan." in app.title[1].value
     next(c for c in app.checkbox if "same person" in c.label).check().run()
-    assert not app.exception and app.title[1].value.startswith("Every rep") is False
-    assert "Fatima Hassan has 1.2 times the potential of Omar Said." in app.title[1].value
+    assert not app.exception and "Fatima Hassan has 1.2 times the potential of Omar Said." in app.title[1].value
+
+
+MESSY = """Area,Rep,Sales
+Al Karama,Omar,100
+Al Karama,Sara,60
+Al Karama,Sara,30
+Mirdif,Sara,200
+Dubai Marina,Omar,90
+Al Garhoud,Zed,150
+Al Safa First,Zed,40
+"""
+
+
+def test_today_is_the_list_as_given_and_every_customer_who_changes_rep_is_counted():
+    """A reviewer's list was tidied up in silence, and the app then called a worse plan fairer."""
+    table, found = uploaded(MESSY.encode())
+    case = join_pieces(STUDY, uploaded_case(found))
+    assert sum(case.totals.values()) == 670
+    assert {case.reps[r]: v for r, v in case.totals.items()} == {"Omar": 190, "Sara": 290, "Zed": 190}
+    after = tradeoff_line(STUDY, case)[0][0].fix.plan  # no moves chosen, only the tidying up
+    back = pd.read_csv(io.BytesIO(exports.crm_csv(STUDY, case, after, (table, found))))
+    changed = back[back["New rep"] != back["Rep"]]
+    assert len(changed) == sum(customers for *_, customers in case.changes(after)) > 0
+    moves = move_table(STUDY, case, after)
+    assert moves["Potential"].sum() == changed["Sales"].sum()
+    book = openpyxl.load_workbook(io.BytesIO(exports.moves_excel(STUDY, case, after, ["note"], (table, found))))
+    assert book["Customers"].max_row - 1 == len(changed)
+    new_totals = back.groupby("New rep")["Sales"].sum().to_dict()
+    shown = exports.rep_table(case, after).set_index("Rep")["Potential after"].to_dict()
+    assert shown == pytest.approx(new_totals)
+
+
+def test_the_cost_of_tidying_up_a_list_is_stated():
+    case = join_pieces(STUDY, uploaded_case(uploaded(MESSY.encode())[1]))
+    words = tidying_words(case)
+    moved = {area for area, *_ in case.changes(case.plan)}
+    assert f"include {len(moved)} area" in words
+    assert f"from {gap(case.totals.values()):.0%} to {gap(territory_totals(case.plan, case.points).values()):.0%}" in words
+    assert tidying_words(CASE) == ""
+
+
+def test_the_slider_starts_where_the_plan_beats_the_list_as_it_is_today():
+    case = uploaded_case(uploaded(MESSY.encode())[1])
+    today = gap(case.totals.values())
+    assert choose_stop(case, [today + 0.5, today + 0.2, today - 0.01, today - 0.2, today - 0.2]) == 3
+    assert choose_stop(case, [today + 0.5, today + 0.4]) == 1  # nothing beats today, so the page says keep your plan
+
+
+def test_a_perfect_list_has_nothing_to_complain_about():
+    found = uploaded(template_csv(STUDY))[1]
+    assert found.left_out.empty and uploaded_case(found).notes == ()
+
+
+def test_the_page_works_when_the_richest_rep_has_one_area():
+    rows = "Area,Rep,Sales\nAl Mizhar Second,Rich,1000\nAl Mizhar First,Bo,1\nAl Khwaneej First,Al,1\n"
+    app = AppTest.from_file(MAIN, default_timeout=60).run()
+    app.segmented_control[0].set_value("My own list").run()
+    app.file_uploader[0].set_value(("mine.csv", rows.encode(), "text/csv")).run()
+    assert not app.exception
+
+
+def test_odd_names_cannot_add_links_or_pictures_to_the_page():
+    assert plain("![x](https://a.b/c.png)") == "\\!\\[x\\]\\(https\\://a.b/c.png\\)"
+
+
+def test_odd_headings_are_made_safe_in_the_csv():
+    table, found = uploaded(b'Area,Rep,"=HYPERLINK(1)"\nAl Karama,Omar,x\nMirdif,Sara,y\n')
+    case = uploaded_case(found)
+    assert b"'=HYPERLINK" in exports.crm_csv(STUDY, case, case.plan, (table, found))
+
+
+def test_trying_to_prove_never_forgets_what_was_known():
+    start = tradeoff_line(STUDY, CASE)[0][6]
+    assert start.lowest_possible > 0.2
+    import territory.app.case as module
+    module.SOLVER_SECONDS, before = 0.2, module.SOLVER_SECONDS
+    try:
+        assert prove(STUDY, CASE, start, frozenset()).lowest_possible >= start.lowest_possible
+    finally:
+        module.SOLVER_SECONDS = before

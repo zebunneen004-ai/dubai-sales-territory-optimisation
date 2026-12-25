@@ -17,7 +17,10 @@ def a_rep_leaves(study: Study, case: Case, plan: dict[int, int], leaver: int) ->
 
 
 def a_rep_joins(study: Study, case: Case, plan: dict[int, int]) -> float:
-    after = make_room(study.graph, case.points, case.clinics, plan)
+    try:
+        after = make_room(study.graph, case.points, case.clinics, plan)
+    except ValueError:  # every rep has a single area
+        return float("nan")
     return gap(territory_totals(after, case.points).values())
 
 
@@ -33,9 +36,9 @@ def events(study: Study, case: Case, plans: dict[str, dict[int, int]]) -> pd.Dat
         for event in (big_hospital_closes, one_type_shrinks):
             by_plan = {title: dict(event(study, plan)) for title, plan in plans.items()}
             cases = list(next(iter(by_plan.values())))
-            if event is big_hospital_closes:  # one row: the case that hurts today's plan most
-                worst = max(cases, key=next(iter(by_plan.values())).get)
-                rows.append({"If this happens": worst, **{t: found[worst] for t, found in by_plan.items()}})
+            if event is big_hospital_closes:  # one row: the case that hurts each plan most, as on the results page
+                rows.append({"If this happens": "The worst single large hospital closes",
+                             **{t: max(found.values()) for t, found in by_plan.items()}})
             else:
                 labels = {"hospital_large": "Large hospitals", "small": "Small clinics and pharmacies",
                           "polyclinic": "Polyclinics", "medium": "General and dental clinics"}

@@ -105,13 +105,14 @@ def territory_map(
     reps: list[str] | None = None,
     clinics: dict[int, float] | None = None,
     words: tuple[str, str] = ("points", "clinics"),
+    totals: dict[int, float] | None = None,
 ) -> str:
     """One map, coloured by how much potential each rep has compared with the average."""
     clinics = clinics or study.clinics
     reps = reps or [f"Rep {chr(65 + number)}" for number in range(max(plan.values()) + 1)]
     short = short_names(reps)
     shapes = map_shapes(study).assign(rep=lambda t: t["area_id"].map(plan))
-    totals = pd.Series(points).groupby(pd.Series(plan)).sum()
+    totals = pd.Series(totals) if totals else pd.Series(points).groupby(pd.Series(plan)).sum()
     average = totals.mean()
     height = MAP_WIDTH * (MAP_NORTH - MAP_SOUTH) / (MAP_EAST - MAP_WEST)
 

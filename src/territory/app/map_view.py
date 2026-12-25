@@ -55,10 +55,12 @@ def _component():
 
 
 @st.cache_data(show_spinner=False, max_entries=60)
-def _svg(_study: Study, _case: Case, key: tuple, plan: tuple, moved: frozenset, locked: frozenset, label: str) -> str:
+def _svg(
+    _study: Study, _case: Case, key: tuple, plan: tuple, moved: frozenset, locked: frozenset, label: str, today: bool
+) -> str:
     drawing = map_definitions(_study) + territory_map(
         _study, dict(plan), _case.points, set(moved), label, _case.reps, _case.clinics,
-        ("points" if _case.is_example else "potential", _case.things),
+        ("points" if _case.is_example else "potential", _case.things), _case.totals if today else None,
     )
     outlines = "".join(f'<use href="#a{area}" class="locked"/>' for area in sorted(locked))
     return drawing.replace('<g class="tag"', outlines + '<g class="tag"', 1)
@@ -66,10 +68,10 @@ def _svg(_study: Study, _case: Case, key: tuple, plan: tuple, moved: frozenset, 
 
 def show_map(
     study: Study, case: Case, plan: dict[int, int], label: str, moved: frozenset = frozenset(),
-    locked: frozenset = frozenset(), pick: bool = False,
+    locked: frozenset = frozenset(), pick: bool = False, today: bool = False,
 ) -> int | None:
-    """Draw a map. Returns the area that was clicked just now, if any."""
-    svg = _svg(study, case, case.key, tuple(sorted(plan.items())), moved, locked, label)
+    """Draw a map. Returns the area that was clicked just now, if any. today=True labels it with the list's totals."""
+    svg = _svg(study, case, case.key, tuple(sorted(plan.items())), moved, locked, label, today)
     hint = "Click an area to choose it below." if pick else "Point at an area to see its numbers."
     result = _component()(
         data={"svg": svg, "pick": pick, "hint": hint}, key=f"map-{label}", on_picked_change=lambda: None

@@ -39,16 +39,22 @@ def rep_leaves(study: Study, plan: dict[int, int]) -> Cases:
 
 
 def make_room(graph: nx.Graph, points: dict, clinics: dict, plan: dict[int, int]) -> dict[int, int]:
-    """Give a new rep a territory, one best move at a time."""
-    totals = territory_totals(plan, points)
-    richest, newcomer = max(totals, key=totals.get), max(plan.values()) + 1
+    """Give a new rep a territory, one best move at a time.
+
+    They start in the busiest area that the richest rep can give up. If that rep has only one area, the next richest gives.
+    """
+    totals, newcomer = territory_totals(plan, points), max(plan.values()) + 1
 
     def may_leave(after: dict, area: int) -> bool:
         rest = [a for a, rep in after.items() if rep == after[area] and a != area]
         return bool(rest) and nx.is_connected(graph.subgraph(rest))
 
     after = dict(plan)
-    starts = [a for a, rep in plan.items() if rep == richest and may_leave(plan, a)]
+    for giver in sorted(totals, key=lambda rep: (-totals[rep], rep)):
+        if starts := [a for a, rep in plan.items() if rep == giver and may_leave(plan, a)]:
+            break
+    else:
+        raise ValueError("No rep can give up an area.")
     after[max(sorted(starts), key=lambda a: clinics[a])] = newcomer
     while True:
         now = gap(territory_totals(after, points).values())

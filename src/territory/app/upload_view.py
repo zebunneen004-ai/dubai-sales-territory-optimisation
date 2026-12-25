@@ -5,8 +5,8 @@ from dataclasses import replace
 import pandas as pd
 import streamlit as st
 
-from territory.app.case import Case, join_pieces, loose_pieces, uploaded_case
-from territory.measures import territory_totals
+from territory.app.case import Case, plain, join_pieces, loose_pieces, uploaded_case
+from territory.measures import gap
 from territory.study import Study
 from territory.upload import (
     ReadList, UploadError, guess_columns, names_to_check, read_file, read_list, similar_reps,
@@ -90,7 +90,7 @@ def _one_name_per_rep(table: pd.DataFrame, column: str) -> tuple[pd.DataFrame, i
     counts, joined = rows[rows != ""].value_counts(), 0
     for pair in similar_reps(sorted(counts.index)):
         kept, other = sorted(pair, key=lambda name: -counts[name])
-        if st.checkbox(f"**“{other}”** ({counts[other]:,} rows) looks like **“{kept}”** ({counts[kept]:,} rows). "
+        if st.checkbox(f"**“{plain(other)}”** ({counts[other]:,} rows) looks like **“{plain(kept)}”** ({counts[kept]:,} rows). "
                        "Tick if they are the same person.", key=f"same-{pair}"):
             rows = rows.replace(other, kept)
             joined += 1
@@ -102,9 +102,13 @@ def _what_was_read(study: Study, found: ReadList, columns: dict) -> None:
     summary = (f"Read {found.rows_used:,} of {found.rows:,} rows: {len(found.reps)} reps in "
                f"{len(study.graph) - len(found.filled)} areas.")
     missing = sorted(set(found.rep_values) - set(found.reps))
-    if found.value_left_out > SMALL_LOSS or missing:
-        why = f" The rows left out hold {found.value_left_out:.0%} of the total." if left else ""
-        why += f" Missing below: {', '.join(missing)}." if missing else ""
+    why = f" The rows left out hold {found.value_left_out:.0%} of the total." if found.value_left_out > 0.005 else ""
+    if missing:
+        st.error(f"{summary}{why} **These reps have no area here: {plain(', '.join(missing))}.** Either their rows were left out, "
+                 "or another rep has more in every area they work in. Fix this in your file to carry on.")
+    elif found.value_left_out > SMALL_LOSS or found.amounts_unread > SMALL_LOSS * found.rows:
+        if found.amounts_unread:
+            why += f" {found.amounts_unread:,} rows have no amount we can read, so we don't know what they are worth."
         st.error(f"{summary}{why} **Don't use the result until you have fixed this.**")
     else:
         st.success(summary)
@@ -114,23 +118,33 @@ def _what_was_read(study: Study, found: ReadList, columns: dict) -> None:
     if columns["visits"] is None:
         st.info("You gave no number of customers, so every row counts as 1 customer.")
     if left:
-        with st.expander(f"⚠️ {left:,} rows were left out. See which and why", expanded=True):
+        with st.expander(f"⚠️ {left:,} {'row was' if left == 1 else 'rows were'} left out. See which and why", expanded=True):
             st.dataframe(found.left_out.rename(columns=str.capitalize), hide_index=True, height="auto" if left < 9 else 300)
     if len(found.shared):
-        with st.expander(f"{len(found.shared)} areas had more than one rep. See who got them"):
-            st.write("Each area can have one rep here. It goes to the rep with the most potential in it.")
+        with st.expander(f"{_areas(len(found.shared))} had more than one rep. See who got them"):
+            st.write("Today's numbers below use your list as it is. But a new plan here has one rep per area, so each of "
+                     "these goes to the rep with the most potential in it. Those customers count as moved.")
             st.dataframe(found.shared.rename(columns=str.capitalize), hide_index=True)
-    used = territory_totals(found.plan, found.points)
-    here = {name: used.get(number, 0.0) for number, name in enumerate(found.reps)}
-    changed = [(name, value, here.get(name, 0.0)) for name, value in sorted(found.rep_values.items())
-               if abs(here.get(name, 0.0) - value) > SMALL_LOSS * max(value, 1e-9)]
-    if changed:
-        with st.expander("Some reps have a different total here than in your file", expanded=True):
-            st.dataframe(pd.DataFrame(changed, columns=["Rep", "In your file", "Used here"]).round(1), hide_index=True)
     if found.filled:
-        with st.expander(f"{len(found.filled)} areas were not in your file. See which"):
+        with st.expander(f"{_areas(len(found.filled), 'was', 'were')} not in your file. See which"):
             st.write("Each was given to the nearest rep, with nothing in it, so the map has no holes.")
             st.write(", ".join(study.names[area] for area in found.filled))
+
+
+def _areas(number: int, one: str = "", many: str = "") -> str:
+    return f"{number} area {one}".strip() if number == 1 else f"{number} areas {many}".strip()
+
+
+def _today(case: Case) -> None:
+    """The answer for the list as it is, before anything is changed."""
+    totals, work = case.totals, case.work
+    rich, poor = max(totals, key=totals.get), min(totals, key=totals.get)
+    times = f"{totals[rich] / totals[poor]:.1f} times the potential of" if totals[poor] else "the most potential and none for"
+    st.write(f"**Your list today: {plain(case.reps[rich])} has {times} {plain(case.reps[poor])}.** The gap is {gap(totals.values()):.0%} "
+             "of an even share.")
+    st.dataframe(pd.DataFrame({"Rep": case.reps, "Potential": list(totals.values()), "Customers": list(work.values())}),
+                 hide_index=True, height="content", column_config={
+                     name: st.column_config.NumberColumn(format="localized", step=1) for name in ("Potential", "Customers")})
 
 
 def upload_view(study: Study) -> tuple[Case, tuple[pd.DataFrame, ReadList]] | None:
@@ -150,6 +164,8 @@ def upload_view(study: Study) -> tuple[Case, tuple[pd.DataFrame, ReadList]] | No
         return None
 
     st.subheader("Check what we read")
+    if table.attrs["sheets"] > 1:
+        st.info(f"Your file has {table.attrs['sheets']} sheets. We read the first one that has anything in it.")
     columns = _columns(table)
     with st.expander("The first rows of your file"):
         st.dataframe(table.head(8), hide_index=True)
@@ -171,18 +187,21 @@ def upload_view(study: Study) -> tuple[Case, tuple[pd.DataFrame, ReadList]] | No
     if joined_names:
         case = replace(case, notes=(*case.notes, f"{joined_names} rep spelled two ways is counted as one person."
                                     if joined_names == 1 else f"{joined_names} reps spelled two ways are counted as one person each."))
+    if set(found.rep_values) - set(found.reps):
+        return None
     pieces = loose_pieces(study, case)
     if pieces:
-        count = sum(len(areas) for areas in pieces.values())
         with st.container(border=True):
-            st.write(f"**{len(pieces)} territories are in more than one piece.** To suggest moves, each territory "
-                     f"must be joined up. We can give the {count} cut-off areas to the nearest territory first.")
-            with st.expander("See the cut-off areas"):
-                for rep, areas in pieces.items():
-                    st.write(f"{case.reps[rep]}: {', '.join(study.names[area] for area in areas)}")
-            joined = join_pieces(study, case)
-            if not st.checkbox("Join them up and carry on", key=f"{file.file_id}-join-{case.key}"):
+            _today(case)
+            areas = [area for cut_off in pieces.values() for area in cut_off]
+            customers = sum(case.clinics[area] for area in areas)
+            st.write(f"**{len(pieces)} {'territory is' if len(pieces) == 1 else 'territories are'} in more than one piece.** "
+                     f"We can only suggest moves when each territory is joined up. That means giving {_areas(len(areas))} with "
+                     f"{customers:,.0f} customers to a neighbour first. They will be in the list of changes.")
+            with st.expander("See those areas"):
+                for rep, cut_off in pieces.items():
+                    st.write(f"{plain(case.reps[rep])}: {', '.join(study.names[area] for area in cut_off)}")
+            if not st.checkbox("Join them up and suggest moves", key=f"{file.file_id}-join-{case.key}"):
                 return None
-            case = replace(joined, notes=(*case.notes, f"{count} cut-off areas were given to the nearest territory first."))
-            st.write("From here on, “now” means your plan with those areas joined up.")
+            case = join_pieces(study, case)
     return case, (table, found)

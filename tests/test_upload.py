@@ -7,7 +7,7 @@ import pytest
 
 from territory.paths import REFERENCE
 from territory.study import load_study
-from territory.upload import UploadError, guess_columns, known_names, names_to_check, read_file, read_list, similar_reps
+from territory.upload import UploadError, find_area, guess_columns, known_names, names_to_check, read_file, read_list, similar_reps
 
 STUDY = load_study()
 GOOD = "Community,Rep,Potential,Visits\nAl Barsha First,Sara,10,3\nAL KARAMA,Omar,\"1,000\",2\nDubai Marina,Sara,5,1\n"
@@ -108,3 +108,37 @@ def test_every_name_we_know_is_an_area_in_the_study():
 
 def test_names_that_look_like_one_rep_spelled_two_ways():
     assert similar_reps(["Fatima Hasan", "Fatima Hassan", "Omar Said", "Rep 11", "Rep 12"]) == [("Fatima Hasan", "Fatima Hassan")]
+
+
+@pytest.mark.parametrize("amounts", [("1,5", "12"), ("1.234,56", "10"), ("2,25", "1,000")])
+def test_a_comma_that_may_be_a_decimal_stops_with_a_message(amounts):
+    with pytest.raises(UploadError, match="decimal"):
+        load("Area;Rep;Sales\nAl Karama;Omar;{}\nMirdif;Sara;{}\n".format(*amounts))
+
+
+def test_amounts_people_write():
+    found = load('Area,Rep,Sales\nAl Karama,Omar,"AED 12,34,500"\nMirdif,Sara,"1,200.50"\nMirdif,Sara,5 or 6\nMirdif,Sara,$20\n')
+    assert sorted(v for v in found.points.values() if v) == [1220.5, 1234500]
+    assert found.amounts_unread == 1
+
+
+def test_row_numbers_and_double_headings():
+    found = load("Area,Rep\n\nAl Karama,Omar\n\nAtlantis,Omar\nMirdif,Sara\n")
+    assert found.left_out["row"].tolist() == [5] and found.rows == 3
+    with pytest.raises(UploadError, match="same heading"):
+        load("Area,Rep,Rep\nAl Karama,Omar,Sara\n")
+
+
+def test_names_with_numbers_or_other_spellings_are_the_right_area():
+    known = known_names(STUDY)
+    for name, area in {"Umm Suqeim 2": "Umm Suqeim Second", "Qusais Industrial 2": "Al Qusais Ind. Second",
+                       "Al Quoz Industrial Area 3": "Al Qouz Ind. Third", "Barsha South 4": "Al Barsha South Fourth"}.items():
+        assert STUDY.names[find_area(name, known, set())] == area
+
+
+def test_two_spellings_with_only_capitals_different_are_asked_about():
+    assert similar_reps(["OMAR", "Omar", "Sara"]) == [("OMAR", "Omar")]
+
+
+def test_letters_that_excel_and_pdf_cannot_hold_are_removed():
+    assert load("Area,Rep\nAl Karama,Om\x01ar\nMirdif,Sa\ufffera\n").reps == ["Omar", "Sara"]
