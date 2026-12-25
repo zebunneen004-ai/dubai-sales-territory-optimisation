@@ -78,3 +78,26 @@ Every territory must have a clinic count within 25% of the average. If any of th
 | 3 | 3 rows of 5 | 3 | 4 to 6 | whole numbers 1 to 9, seed 3 | rows |
 
 One short trial had already been seen when this was written: 5,000 plans on map 1 gave 79% against the exact 82%.
+
+---
+
+# Stage 2: the best fix
+
+Written on 25 December 2026, after stage 1 results and before any optimiser code was written.
+
+**Already seen:** for 2 and 3 moves, checking every combination beat the simple fix by 6.6% on average. So part of the third mark below is not blind.
+
+| Check | Pass |
+|---|---|
+| 12-area example, best gap for 0 to 6 moves | Exactly 22, 16, 9, 8, 6, 4, 0 |
+| 30 small random maps against a full list of every plan | Every "proven best" answer is exactly right |
+| Dubai, 1 to 3 moves, against the stage 1 search of every combination | Same gap for all three plans |
+| Rules: one rep per area, one piece, inside the limits, locked areas unmoved | No plan ever breaks one |
+| Gap compared with the simple fix, averaged over the three Dubai plans and 2 to 10 allowed moves | At least 10% smaller |
+
+- Main setting: 6 reps, the 85% workload limit, main weights, up to 10 moves.
+- HiGHS gets up to 120 seconds for each number of moves. An answer it cannot prove in that time is shown as "best found", with the lowest gap that could still be possible.
+- The simple fix keeps repeating its single best move until no move helps.
+- **Known risk:** when both gaps are tiny, a percentage makes a small difference look large. So we also publish the difference in points of gap.
+
+**Where a manager would stop,** decided now so the chart cannot be read to suit us: the first number of moves where the next move would remove less than 5% of today's gap.
