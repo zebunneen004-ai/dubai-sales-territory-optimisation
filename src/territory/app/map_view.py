@@ -57,7 +57,8 @@ def _component():
 @st.cache_data(show_spinner=False, max_entries=60)
 def _svg(_study: Study, _case: Case, key: tuple, plan: tuple, moved: frozenset, locked: frozenset, label: str) -> str:
     drawing = map_definitions(_study) + territory_map(
-        _study, dict(plan), _case.points, set(moved), label, _case.reps, _case.clinics
+        _study, dict(plan), _case.points, set(moved), label, _case.reps, _case.clinics,
+        ("points" if _case.is_example else "potential", _case.things),
     )
     outlines = "".join(f'<use href="#a{area}" class="locked"/>' for area in sorted(locked))
     return drawing.replace('<g class="tag"', outlines + '<g class="tag"', 1)

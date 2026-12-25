@@ -1,12 +1,14 @@
 """The app's page, from top to bottom. The sums live in case.py and scenarios.py."""
 
+from datetime import date
+
 import pandas as pd
 import streamlit as st
 
 from territory.app import exports, scenarios
 from territory.app.case import (
     MOST_MOVES, Case, allowed_reps, example_case, move_table, prove, ranks, rules_broken, sampled_gaps_for,
-    saved_stop, tradeoff_line,
+    saved_stop, sensible_stop, tradeoff_line,
 )
 from territory.app.map_view import KEY, show_map
 from territory.app.upload_view import upload_view
@@ -14,14 +16,16 @@ from territory.facts import percent
 from territory.measures import gap, territory_totals
 from territory.planning import Workday, read_visits, share_target, visits_needed
 from territory.study import Study, load_study
-from territory.tradeoff import where_to_stop
+from territory.upload import shown_names
 
 EXAMPLE, OWN = "Ready example", "My own list"
 
 
 @st.cache_resource(show_spinner=False)
 def _study() -> Study:
-    return load_study()
+    study = load_study()
+    study.names = shown_names(study)  # only for the screen
+    return study
 
 
 @st.cache_data(show_spinner="Looking for the best moves…", max_entries=30)
@@ -37,6 +41,12 @@ def _sampled(_study: Study, _case: Case, key: str):
 def _forget_hand_moves() -> None:
     st.session_state["hand"] = {}
     st.session_state["better"] = {}
+
+
+def limit_words(limit: float, things: str) -> str:
+    if limit < 1:
+        return f"stay within {limit:.0%} of the average number of {things}"
+    return f"have at most {1 + limit:.2g} times the average number of {things}"
 
 
 def headline(case: Case, after: dict[int, int]) -> str:
@@ -68,15 +78,19 @@ def _choose_moves(study: Study, case: Case):
         placeholder="Choose areas",
     ))
     best, simple = _line(study, case, (case.key,), locked)
-    stop = saved_stop() if case.is_example and not locked else where_to_stop([b.fix.gap for b in best])
+    stop = saved_stop() if case.is_example and not locked else sensible_stop([b.fix.gap for b in best])
     slider = f"moves-{case.key}"
     if slider not in st.session_state:
         st.session_state[slider] = stop
     chosen = left.slider("Most areas to move", 0, MOST_MOVES, key=slider, on_change=_forget_hand_moves)
-    if stop < MOST_MOVES:
+    if stop == 0:
+        left.caption(f"No set of up to {MOST_MOVES} moves helps much without breaking a rule.")
+    elif stop < MOST_MOVES:
         left.caption(f"A sensible place to stop is {stop}. One more move would remove less than 5% of today's gap.")
     else:
-        left.caption(f"Every move up to {MOST_MOVES} still helps. The gap may need a bigger redesign than this.")
+        left.caption(f"Every move up to {MOST_MOVES} still helps. This plan may need a bigger redesign.")
+    left.caption(f"Two rules always hold: each territory stays in one piece, and each rep must "
+                 f"{limit_words(case.loose_limit, case.things)}.")
     better = st.session_state.setdefault("better", {}).get((case.key, chosen, locked))
     return better or best[chosen], best, simple, locked, stop
 
@@ -107,12 +121,6 @@ def _hand_moves(study: Study, case: Case, after: dict[int, int], locked: frozens
         st.rerun()
 
 
-def limit_words(limit: float) -> str:
-    if limit < 1:
-        return f"stay within {limit:.0%} of the average number of clinics"
-    return f"have at most {1 + limit:.2g} times the average number of clinics"
-
-
 def broken_words(now, then) -> str:
     if now.breaks_rule and then.breaks_rule:
         return " (both versions break this rule)"
@@ -131,30 +139,39 @@ def _notes(case: Case, after: dict, how_sure: str, found) -> tuple[list[str], li
     clinics = sum(case.clinics[a] for a in moved)
     above = [
         f"{{{rich}}} has {totals[rich]:,.0f} and {{{poor}}} has {totals[poor]:,.0f}. An even share would be {average:,.0f}. "
-        f"The gap between them is {gap(totals.values()):.0%} of an even share, and would be {left:.0%} after these moves.",
-        f"{clinics:,.0f} clinics would get a new rep, {clinics / sum(case.clinics.values()):.0%} of the total. {how_sure}",
+        f"The gap between them is {gap(totals.values()):.0%} of an even share.",
     ]
+    if moved:
+        above[0] = above[0][:-1] + f", and would be {left:.0%} after these moves."
+        above.append(f"{clinics:,.0f} {case.things} would get a new rep, "
+                     f"{clinics / sum(case.clinics.values()):.0%} of the total. {how_sure}")
+    else:
+        above.append("No moves are chosen in this version.")
+    above += case.notes
     below = []
     if found:
-        line = "Is today's plan unusual? We compared it with thousands of other ways to split the city."
-        for before, then in zip(ranks(case, case.plan, found), ranks(case, after, found)):
-            line += (f" If every rep must {limit_words(before.limit)}, it is less fair than {percent(before.share)} "
-                     f"of them now and {percent(then.share)} after the moves{broken_words(before, then)}.")
+        line = "Is today's plan unusual? That depends on how uneven a workload you accept."
+        for before, then in reversed(list(zip(ranks(case, case.plan, found), ranks(case, after, found)))):
+            line += (f" If every rep must {limit_words(before.limit, case.things)}, today's plan is less fair than "
+                     f"{percent(before.share)} of the plans we sampled")
+            line += f", and {percent(then.share)} after the moves" if moved else ""
+            line += f"{broken_words(before, then)}."
         below.append(line + " These ranks are rough.")
     below += [
         "Potential is an estimate from the size and type of each clinic. It is not sales." if case.is_example
         else "The numbers are only as good as the list they came from.",
         "Before you decide, ask the reps about relationships in these areas. "
-        "This shows the plan would be fairer. It does not show it would sell more.",
+        "A fairer plan is not proven to sell more.",
     ]
     return above, below
 
 
 def _downloads(study: Study, case: Case, after: dict, title: str, how_sure: str, found, uploaded) -> None:
     above, below = _notes(case, after, how_sure, found)
+    today = f"{date.today():%d %B %Y}".lstrip("0")
     st.subheader("Take it with you")
     one, two, three = st.columns(3)
-    one.download_button("Download the memo (PDF)", lambda: exports.memo_pdf(study, case, after, title, above, below),
+    one.download_button("Download the memo (PDF)", lambda: exports.memo_pdf(study, case, after, title, above, below, today),
                         "territory_memo.pdf", "application/pdf", type="primary", width="stretch", on_click="ignore")
     two.download_button("Download the moves (Excel)", lambda: exports.moves_excel(study, case, after, [title, *above, *below]),
                         "territory_moves.xlsx", width="stretch", on_click="ignore",
@@ -168,26 +185,28 @@ def _rank_section(study: Study, case: Case, after: dict) -> dict | None:
     st.subheader("Is today's plan unusual?")
     wanted = f"rank-{case.key}"
     if not case.is_example and not st.session_state.get(wanted):
-        st.write("We can compare your plan with 40,000 other ways to split the city. It takes up to half a minute.")
+        st.write("We can compare your plan with 40,000 other ways to split the city. It takes about half a minute.")
         if st.button("Compare my plan"):
             st.session_state[wanted] = True
             st.rerun()
         return None
     found = _sampled(study, case, case.key)
     if not found:
-        st.warning("No other plans could be drawn for this list. Usually one area holds too many of the clinics.")
+        st.warning("No other plans could be drawn for this list. Usually one area holds too much of the workload.")
         return None
     rows, broken = [], False
     for now, then in zip(ranks(case, case.plan, found), ranks(case, after, found)):
         mark, after_mark = " *" if now.breaks_rule else "", " *" if then.breaks_rule else ""
         broken = broken or now.breaks_rule or then.breaks_rule
-        row = {"If every rep must": limit_words(now.limit),
+        row = {"If every rep must": limit_words(now.limit, case.things),
                "Now: less fair than": percent(now.share) + mark, "After: less fair than": percent(then.share) + after_mark,
                "Plans compared": f"{now.plans:,}"}
         if now.runs_apart is not None:
             row["Four runs differ by up to"] = f"{max(now.runs_apart, then.runs_apart) * 100:.0f} points"
         rows.append(row)
-    st.table(pd.DataFrame(rows).set_index("If every rep must"))
+    st.write("**That depends on how uneven a workload you accept.** The city is uneven, so any plan has a gap. "
+             "We made thousands of other plans at random and counted how many are fairer than this one.")
+    st.table(pd.DataFrame(rows[::-1]).set_index("If every rep must"))
     text = "Less fair than 90% means that 90% of the plans we sampled have a smaller gap. "
     text += "* This plan breaks that rule itself. " if broken else ""
     text += ("The method draws some kinds of plan more often than others, so read these as rough. On small test maps "
@@ -228,7 +247,7 @@ def _headcount(study: Study, case: Case, after: dict) -> None:
     day = Workday(
         one.number_input("Visits a rep makes per day", 1.0, 30.0, 8.0, 1.0, format="%.0f"),
         two.number_input("Selling days per year", 1.0, 366.0, 200.0, 5.0, format="%.0f"),
-        three.slider("Share of clinics you want to visit", 5, 100, 100, 5, format="%d%%") / 100,
+        three.slider(f"Share of {case.things} you want to visit", 5, 100, 100, 5, format="%d%%") / 100,
     )
     if case.is_example:
         active = study.counts[(study.counts["status"] == "FAC_ACT") & study.counts["area_id"].isin(set(study.graph))]
@@ -243,12 +262,15 @@ def _headcount(study: Study, case: Case, after: dict) -> None:
         per_rep = active.assign(rep=active["area_id"].map(after)).groupby(["rep", "size_group"])["clinics"].sum()
         needed = {rep: visits_needed(per_rep[rep].to_dict(), visits, day) for rep in range(len(case.reps))}
     else:
-        each = st.number_input("Visits to each clinic per year", 0.0, 365.0, 6.0, 1.0, format="%.0f")
+        each = st.number_input("Visits to each customer per year", 0.0, 365.0, 6.0, 1.0, format="%.0f")
         work = territory_totals(after, case.clinics)
         needed = {rep: visits_needed({"clinic": work[rep]}, {"clinic": each}, day) for rep in range(len(case.reps))}
     total = sum(needed.values()) / day.visits_per_year
     st.metric("Reps needed", f"{total:.1f}", help="Visits needed in a year, divided by the visits one rep can make.")
-    st.write(f"{sum(needed.values()):,.0f} visits a year, and one rep can make {day.visits_per_year:,.0f}. You have {len(case.reps)} reps.")
+    st.write(f"{sum(needed.values()):,.0f} visits a year, and one rep can make {day.visits_per_year:,.0f}.")
+    if total > len(case.reps):
+        st.write(f"**Your {len(case.reps)} reps can make {len(case.reps) / total:.0%} of those visits.** So they would need to "
+                 "visit less often, or skip some.")
     table = pd.DataFrame({
         "Rep": case.reps, "Visits needed": [round(needed[r]) for r in range(len(case.reps))],
         "Share of a full year": [100 * needed[r] / day.visits_per_year for r in range(len(case.reps))],
@@ -292,7 +314,8 @@ def show(study: Study, case: Case, uploaded=None) -> None:
 
     with top:
         if case.is_example:
-            st.caption("Real Dubai clinics and communities. Fictional company. **Potential is our estimate, in points.**")
+            st.caption("Real Dubai clinics and communities. Fictional company. **Potential is our estimate** of how much a rep "
+                       "could sell. All of Dubai adds up to 1,000 points, and a bigger clinic gets more of them.")
         st.title(title.format(*case.reps))
 
     left, right = st.columns(2)
@@ -310,10 +333,13 @@ def show(study: Study, case: Case, uploaded=None) -> None:
     numbers = st.columns(4)
     now_gap, then_gap = gap(case.totals.values()), gap(territory_totals(after, case.points).values())
     numbers[0].metric("Gap now", f"{now_gap:.0%}", help="Richest rep minus poorest rep, as a share of an even split.")
-    numbers[1].metric("Gap after", f"{then_gap:.0%}", f"{then_gap / now_gap - 1:.0%}" if moved and now_gap else None, delta_color="inverse")
+    change = f"{abs(1 - then_gap / now_gap):.0%} {'smaller' if then_gap <= now_gap else 'bigger'}" if moved and now_gap else None
+    numbers[1].metric("Gap after", f"{then_gap:.0%}", change, delta_arrow="off",
+                      delta_color="green" if then_gap <= now_gap else "red")
     numbers[2].metric("Areas moved", len(moved))
-    numbers[3].metric("Clinics that change rep", f"{sum(case.clinics[a] for a in moved):,.0f}")
+    numbers[3].metric(f"{case.things.capitalize()} that change rep", f"{sum(case.clinics[a] for a in moved):,.0f}")
 
+    st.caption("The gap is the richest rep minus the poorest, as a share of an even split. 0% would be perfectly even.")
     allowed = answer.moves_allowed
     if by_hand:
         how_sure = "You changed these moves by hand, so they are not checked to be the best."
@@ -328,7 +354,8 @@ def show(study: Study, case: Case, uploaded=None) -> None:
             "This is proven to be the best single move."
         st.success(how_sure)
     else:
-        how_sure = f"This is the best plan we found with up to {allowed} moves. It is not proven to be the best."
+        how_sure = f"This is the best plan we found with up to {allowed} moves. It is not proven to be the best." \
+            if allowed > 1 else "This is the best single move we found. It is not proven to be the best."
         if answer.lowest_possible > 0.001:
             how_sure += f" The gap could not go below {answer.lowest_possible:.0%}."
         st.info(how_sure)
@@ -343,7 +370,7 @@ def show(study: Study, case: Case, uploaded=None) -> None:
         st.subheader("The moves, in order")
         st.dataframe(moves, hide_index=True, height="content", column_config={
             "Potential": st.column_config.NumberColumn(format="localized", step=10.0 ** -exports.potential_decimals(case)),
-            "Reason": st.column_config.TextColumn(width="large"),
+            "What it does": st.column_config.TextColumn(width="large"),
         })
     download_place = st.container()
     _hand_moves(study, case, after, locked, clicked)
@@ -352,7 +379,7 @@ def show(study: Study, case: Case, uploaded=None) -> None:
         st.dataframe(pd.DataFrame({
             "Moves": [b.moves_allowed for b in best], "Best gap": [100 * b.fix.gap for b in best],
             "How sure": ["Proven best" if b.proven else "Best found" for b in best],
-            "Simple fix": [100 * s.gap for s in simple], "Clinics moved": [b.fix.clinics_moved for b in best],
+            "Simple fix": [100 * s.gap for s in simple], f"{case.things.capitalize()} moved": [b.fix.clinics_moved for b in best],
         }), hide_index=True, height="content", column_config={
             "Best gap": st.column_config.NumberColumn(format="%.0f%%"),
             "Simple fix": st.column_config.NumberColumn(format="%.0f%%")})
@@ -374,6 +401,7 @@ def show(study: Study, case: Case, uploaded=None) -> None:
 def main() -> None:
     st.set_page_config("Territory fairness", layout="wide")
     study = _study()
+    st.markdown("**Territory Fairness** checks if sales territories are fair, and finds the few moves that fix them.")
     source = st.segmented_control("Start with", [EXAMPLE, OWN], default=EXAMPLE, required=True)
     if source == EXAMPLE:
         show(study, example_case(study))

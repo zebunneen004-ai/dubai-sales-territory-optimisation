@@ -30,14 +30,14 @@
   },
   "background_200_sampled_plans": {
     "2 moves": {
-      "average": 0.021944770273966765,
+      "average": 0.023128679513527546,
       "median": 0.0,
-      "ours_wins": 0.315
+      "ours_wins": 0.325
     },
     "3 moves": {
-      "average": 0.04768316242476983,
-      "median": 0.014962393938517171,
-      "ours_wins": 0.58
+      "average": 0.05392749211083446,
+      "median": 0.019733904258185664,
+      "ours_wins": 0.62
     }
   },
   "background_2000_random_12_area_maps": {
@@ -52,5 +52,5 @@
       "ours_wins": 0.5825
     }
   },
-  "slowest_search_seconds": 1.6
+  "slowest_search_seconds": 1.4
 }

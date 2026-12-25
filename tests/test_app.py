@@ -14,7 +14,7 @@ from streamlit.testing.v1 import AppTest
 from territory.app import exports
 from territory.app.case import (
     allowed_reps, example_case, join_pieces, loose_pieces, move_table, ranks, rules_broken, sampled_gaps_for,
-    saved_stop, tradeoff_line, uploaded_case, with_plan,
+    saved_stop, sensible_stop, tradeoff_line, uploaded_case, with_plan,
 )
 from territory.app.main import _notes, headline
 from territory.app.upload_view import template_csv
@@ -121,7 +121,7 @@ def after():
 
 def pdf_text(case, plan) -> tuple[int, str]:
     above, below = _notes(case, plan, "How sure.", None)
-    pages = pypdf.PdfReader(io.BytesIO(exports.memo_pdf(STUDY, case, plan, headline(case, plan), above, below))).pages
+    pages = pypdf.PdfReader(io.BytesIO(exports.memo_pdf(STUDY, case, plan, headline(case, plan), above, below, "1 May 2030"))).pages
     return len(pages), " ".join(page.extract_text() for page in pages)
 
 
@@ -177,3 +177,36 @@ def test_an_uploaded_csv_keeps_its_rows_and_loads_back_as_the_same_plan():
 def test_the_saved_stop_is_the_one_in_the_results():
     checks = json.loads((RESULTS / "tradeoff_checks.json").read_text(encoding="utf-8"))
     assert saved_stop() == checks["where_to_stop"][LEAD_PLAN]
+
+
+def test_a_list_with_a_big_hole_says_so_on_the_screen_and_in_the_memo():
+    """An AI tester got a confident wrong answer from a list where most rows were left out."""
+    rows = "Area,Account Manager,Yearly Sales\nKarama,Omar Said,100\nMirdif,Fatima Hassan,50\nAtlantis,Priya Nair,500\n"
+    app = AppTest.from_file(MAIN, default_timeout=60).run()
+    app.segmented_control[0].set_value("My own list").run()
+    app.file_uploader[0].set_value(("mine.csv", rows.encode(), "text/csv")).run()
+    assert app.session_state["columns"][("Area", "Account Manager", "Yearly Sales")]["rep"] == "Account Manager"
+    assert not app.error and len(app.metric) == 0  # it asks about Atlantis before showing any answer
+    next(b for b in app.button if b.label == "Use these areas and carry on").click().run()
+    assert not app.exception
+    assert "77%" in app.error[0].value and "Priya Nair" in app.error[0].value
+    case = uploaded_case(uploaded(rows.encode())[1])
+    text = " ".join(pdf_text(case, case.plan)[1].split())
+    assert "1 of the 3 rows in the list could not be used. They hold 77% of its total. 1 rep in the list is not shown" in text
+
+
+def test_the_stop_looks_past_moves_that_do_nothing_alone():
+    assert sensible_stop([1.27, 1.27, 0.61, 0.50, 0.31, 0.30, 0.30]) == 4
+    assert sensible_stop([1.0, 0.6, 0.58, 0.3]) == 1  # the study's rule: stop at the first small gain
+    assert sensible_stop([1.0, 0.99, 0.98]) == 0 and sensible_stop([0.0, 0.0]) == 0
+
+
+def test_a_rep_spelled_two_ways_can_be_joined():
+    rows = "Area,Rep,Sales\nKarama,Omar Said,100\nMirdif,Fatima Hassan,50\nMirdif,Fatima Hassan,50\nAl Garhoud,Fatima Hasan,20\n"
+    app = AppTest.from_file(MAIN, default_timeout=60).run()
+    app.segmented_control[0].set_value("My own list").run()
+    app.file_uploader[0].set_value(("mine.csv", rows.encode(), "text/csv")).run()
+    assert "Omar Said has 5.0 times the potential of Fatima Hasan." in app.title[1].value
+    next(c for c in app.checkbox if "same person" in c.label).check().run()
+    assert not app.exception and app.title[1].value.startswith("Every rep") is False
+    assert "Fatima Hassan has 1.2 times the potential of Omar Said." in app.title[1].value

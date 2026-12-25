@@ -1,9 +1,70 @@
-name,area_id,reason
-Dubai Marina,392,Short for Dubai Marina and Jumeira Beach in area_aliases.csv
-JLT,393,Short for Jumeira Lakes Towers in area_aliases.csv
-Jumeirah Lakes Towers,393,Other spelling of the same name
-Palm Jumeirah,381,Same as in area_aliases.csv
-The Palm,381,Short for Palm Jumeira
-DHCC,315,Short for Dubai Healthcare City in area_aliases.csv
-Healthcare City,315,Short for Dubai Healthcare City
-Festival City,412,Short for Dubai Festival City in area_aliases.csv
+name,area_id,kind,shown,reason
+Dubai Marina,392,sure,yes,Short for Dubai Marina and Jumeira Beach in area_aliases.csv
+Marina,392,sure,,Short for Dubai Marina
+JLT,393,sure,yes,Short for Jumeira Lakes Towers in area_aliases.csv
+Jumeirah Lakes Towers,393,sure,,Other spelling of the same name
+Palm Jumeirah,381,sure,yes,Same as in area_aliases.csv
+The Palm,381,sure,,Short for Palm Jumeirah
+DHCC,315,sure,,Short for Dubai Healthcare City in area_aliases.csv
+Healthcare City,315,sure,,Short for Dubai Healthcare City
+Dubai Healthcare City,315,sure,yes,Same as in area_aliases.csv
+Dubai Festival City,412,sure,yes,Same as in area_aliases.csv
+Festival City,412,sure,,Short for Dubai Festival City in area_aliases.csv
+JBR,392,sure,,16 of 18 clinics that mention it
+Jumeirah Beach Residence,392,sure,,Same as JBR
+JVC,681,sure,yes,9 of 12 clinics that mention it
+Jumeirah Village Circle,681,sure,,Same as JVC
+Downtown,345,sure,,8 of 10 clinics that mention it
+Downtown Dubai,345,sure,yes,Same as Downtown
+Silicon Oasis,626,sure,,15 of 21 clinics that mention it
+Dubai Silicon Oasis,626,sure,yes,Same as Silicon Oasis
+DSO,626,sure,,Short for Dubai Silicon Oasis
+International City,621,sure,yes,17 of 21 clinics that mention it
+Discovery Gardens,591,sure,yes,4 of 5 clinics that mention it
+Arjan,673,sure,yes,9 of 12 clinics that mention it
+Al Furjan,591,sure,,10 of 12 clinics that mention it
+The Springs,394,sure,,6 of 8 clinics that mention it
+City Walk,343,sure,yes,9 of 12 clinics that mention it
+Dubai Science Park,672,sure,,6 of 7 clinics that mention it
+Science Park,672,sure,,Same as Dubai Science Park
+Uptown Mirdif,251,sure,,8 of 8 clinics that mention it
+Al Barsha,373,ask,,Covers several communities. 50 of 103 clinics that mention it are in this one
+Deira,129,ask,,Covers several communities. 18 of 39 clinics that mention it are in this one
+Al Quoz,358,ask,,Covers several communities. 4 of 13 clinics that mention it are in this one
+Al Nahda,241,ask,,Could be Al Nahda First or Second
+Jumeirah,332,ask,,Covers several communities. Most clinics that mention it are in this one
+Jumeira,332,ask,,Covers several communities. Most clinics that mention it are in this one
+Umm Suqeim,366,ask,,"Could be Umm Suqeim First, Second or Third"
+Sheikh Zayed Road,335,ask,,A long road. 35 of 132 clinics that mention it are in this community
+SZR,335,ask,,A long road. 35 of 132 clinics that mention it are in this community
+Trade Centre,336,ask,,Could be Trade Center First or Second
+DIFC,336,ask,,"Its 8 clinics are split over three communities, 3 of them here"
+Bur Dubai,312,ask,,Covers several communities
+Al Warqa,421,ask,,Covers several communities. 16 of 26 clinics that mention it are in this one
+Al Khawaneej,281,ask,,Could be Al Khwaneej First or Second
+Jebel Ali,591,ask,,Covers several communities
+Dubai Investment Park,598,ask,,21 of 30 clinics that mention it. The rest are mostly in Dubai Investment Park Second
+DIP,598,ask,,21 of 30 clinics that mention it. The rest are mostly in Dubai Investment Park Second
+Dubai Hills,631,ask,,12 of 19 clinics that mention it
+Meydan,618,ask,,8 of 13 clinics that mention it
+Motor City,674,ask,,5 of 8 clinics that mention it
+Dubai Sports City,682,ask,,4 of 10 clinics that mention it
+Sports City,682,ask,,4 of 10 clinics that mention it
+Arabian Ranches,665,ask,,Covers several communities. 4 of 11 clinics that mention it are in this one
+Meadows,394,ask,,6 of 10 clinics that mention it
+Jumeirah Park,393,ask,,4 of 7 clinics that mention it
+Tecom,383,ask,,Only 2 of 9 clinics that mention it
+Barsha Heights,383,ask,,Same as Tecom
+Dubai Media City,382,ask,,Only 2 clinics mention it and they differ
+Media City,382,ask,,Only 2 clinics mention it and they differ
+Dubai Internet City,382,ask,,No clinic mentions it. It is next to Dubai Media City
+Internet City,382,ask,,No clinic mentions it. It is next to Dubai Media City
+Jumeirah Village Triangle,684,ask,,3 of 3 clinics that mention it
+JVT,684,ask,,3 of 3 clinics that mention it
+Dubai Production City,685,ask,,2 of 2 clinics that mention it
+Damac Hills,676,ask,,2 of 3 clinics that mention it
+Town Square,922,ask,,2 of 2 clinics that mention it
+Dubai Creek Harbour,415,ask,,2 of 2 clinics that mention it
+Al Barari,645,ask,,3 of 3 clinics that mention it
+Academic City,813,ask,,2 of 6 clinics that mention it
+Dubai South,521,ask,,2 of 2 clinics that mention it

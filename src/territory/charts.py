@@ -93,7 +93,7 @@ def label_spots(shapes: gpd.GeoDataFrame, clinics: dict[int, float], texts: dict
 def short_names(reps: list[str]) -> list[str]:
     """Names that fit on a map label. "Rep A" becomes "A"."""
     short = [name.removeprefix("Rep ") for name in reps]
-    return [name if len(name) <= 10 else name[:9] + "…" for name in short]
+    return [name if len(name) <= 14 else name[:13] + "…" for name in short]
 
 
 def territory_map(
@@ -104,6 +104,7 @@ def territory_map(
     label: str,
     reps: list[str] | None = None,
     clinics: dict[int, float] | None = None,
+    words: tuple[str, str] = ("points", "clinics"),
 ) -> str:
     """One map, coloured by how much potential each rep has compared with the average."""
     clinics = clinics or study.clinics
@@ -117,7 +118,7 @@ def territory_map(
     areas = "".join(
         f'<use href="#a{row.area_id}" data-area="{row.area_id}" class="{shade(totals[row.rep], average)}" '
         f'data-tip="{escape(study.names[row.area_id])}|{escape(reps[row.rep])}, '
-        f'{points[row.area_id]:,.1f} points, {clinics[row.area_id]:,.0f} clinics"/>'
+        f'{points[row.area_id]:,.1f} {words[0]}, {clinics[row.area_id]:,.0f} {words[1]}"/>'
         for row in shapes.itertuples()
     )
     outlines, labels = "", ""

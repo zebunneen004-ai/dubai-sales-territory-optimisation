@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from territory.measures import is_connected
-from territory.small_maps import SMALL_MAPS, check_small_map
+from territory.small_maps import HARD_MAPS, SMALL_MAPS, check_hard_map, check_small_map
 from territory.sample import (
     PlanError,
     effective_sample_size,
@@ -79,3 +79,10 @@ def test_effective_sample_size_is_close_to_known_answers():
 def test_every_small_map_can_be_sampled_and_lands_near_the_full_list(name):
     found = check_small_map(name, seeds=(1,), steps=3000)
     assert abs(found["difference"]) < 0.08  # short run. The real check uses 200,000 plans and 3 points
+
+
+def test_a_dead_end_at_the_start_is_tried_again():
+    """On this map some first cuts leave a remainder that cannot be split. It used to stop there."""
+    for task in HARD_MAPS[-2:]:
+        for seed in (1, 2, 3, 4):
+            check_hard_map(task, (seed,), 20)

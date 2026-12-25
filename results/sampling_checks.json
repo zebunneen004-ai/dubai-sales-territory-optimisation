@@ -52,5 +52,190 @@
   "same_seed_same_result_pass": true,
   "plans_checked": 1200000,
   "plans_breaking_a_rule": 0,
-  "no_broken_plans_pass": true
+  "no_broken_plans_pass": true,
+  "hard_maps_added_after_review": [
+    {
+      "limit": 0.85,
+      "map": "12 areas, 3 reps, seed 1",
+      "plans": 756,
+      "exact": 0.37037037037037035,
+      "sampled": 0.17298,
+      "runs": [
+        0.17502,
+        0.17558,
+        0.16938,
+        0.17194
+      ],
+      "difference": -0.19739037037037035
+    },
+    {
+      "limit": 0.85,
+      "map": "12 areas, 3 reps, seed 2",
+      "plans": 816,
+      "exact": 0.04411764705882353,
+      "sampled": 0.036335,
+      "runs": [
+        0.03594,
+        0.03788,
+        0.03552,
+        0.036
+      ],
+      "difference": -0.007782647058823533
+    },
+    {
+      "limit": 0.85,
+      "map": "12 areas, 3 reps, seed 3",
+      "plans": 728,
+      "exact": 0.006868131868131868,
+      "sampled": 0.003085,
+      "runs": [
+        0.00354,
+        0.00288,
+        0.0032,
+        0.00272
+      ],
+      "difference": -0.003783131868131868
+    },
+    {
+      "limit": 0.85,
+      "map": "12 areas, 3 reps, seed 4",
+      "plans": 790,
+      "exact": 0.05189873417721519,
+      "sampled": 0.030489999999999996,
+      "runs": [
+        0.03136,
+        0.03,
+        0.03044,
+        0.03016
+      ],
+      "difference": -0.021408734177215193
+    },
+    {
+      "limit": 0.85,
+      "map": "16 areas, 4 reps, seed 1",
+      "plans": 18473,
+      "exact": 0.15281762572402965,
+      "sampled": 0.06636500000000001,
+      "runs": [
+        0.06682,
+        0.06654,
+        0.06472,
+        0.06738
+      ],
+      "difference": -0.08645262572402965
+    },
+    {
+      "limit": 0.85,
+      "map": "16 areas, 4 reps, seed 2",
+      "plans": 20371,
+      "exact": 0.16783663050414804,
+      "sampled": 0.105155,
+      "runs": [
+        0.10598,
+        0.1051,
+        0.10214,
+        0.1074
+      ],
+      "difference": -0.06268163050414804
+    },
+    {
+      "limit": 0.25,
+      "map": "12 areas, 3 reps, seed 1",
+      "plans": 59,
+      "exact": 0.576271186440678,
+      "sampled": 0.517665,
+      "runs": [
+        0.51658,
+        0.52138,
+        0.51298,
+        0.51972
+      ],
+      "difference": -0.05860618644067794
+    },
+    {
+      "limit": 0.25,
+      "map": "12 areas, 3 reps, seed 2",
+      "plans": 67,
+      "exact": 0.04477611940298507,
+      "sampled": 0.01321,
+      "runs": [
+        0.01216,
+        0.01344,
+        0.01372,
+        0.01352
+      ],
+      "difference": -0.03156611940298507
+    },
+    {
+      "limit": 0.25,
+      "map": "12 areas, 3 reps, seed 3",
+      "plans": 51,
+      "exact": 0.0784313725490196,
+      "sampled": 0.062495,
+      "runs": [
+        0.06208,
+        0.06524,
+        0.06244,
+        0.06022
+      ],
+      "difference": -0.015936372549019605
+    },
+    {
+      "limit": 0.25,
+      "map": "12 areas, 3 reps, seed 4",
+      "plans": 67,
+      "exact": 0.014925373134328358,
+      "sampled": 0.004615,
+      "runs": [
+        0.00422,
+        0.00528,
+        0.00456,
+        0.0044
+      ],
+      "difference": -0.010310373134328359
+    },
+    {
+      "limit": 0.25,
+      "map": "16 areas, 4 reps, seed 1",
+      "plans": 289,
+      "exact": 0.1972318339100346,
+      "sampled": 0.18564999999999998,
+      "runs": [
+        0.189,
+        0.18692,
+        0.18724,
+        0.17944
+      ],
+      "difference": -0.011581833910034617
+    },
+    {
+      "limit": 0.25,
+      "map": "16 areas, 4 reps, seed 2",
+      "plans": 448,
+      "exact": 0.32142857142857145,
+      "sampled": 0.271045,
+      "runs": [
+        0.26788,
+        0.27672,
+        0.26944,
+        0.27014
+      ],
+      "difference": -0.05038357142857147
+    }
+  ],
+  "hard_maps_within_3_points": [
+    false,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    false
+  ],
+  "sampled_plans_with_more_uneven_work": 0.791435
 }

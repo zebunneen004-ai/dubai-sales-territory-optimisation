@@ -14,6 +14,7 @@ import networkx as nx
 import numpy as np
 import pandas as pd
 
+from territory.charts import short_number
 from territory.facts import LEAD_PLAN, STRICT, tradeoff_rows
 from territory.local_search import search
 from territory.measures import gap, territory_totals
@@ -24,7 +25,7 @@ from territory.plans import furthest_from_average
 from territory.rank import MAIN_LIMIT, load_saved_gaps
 from territory.sample import PlanError, gaps, sample_plans, share_fairer, totals_by_plan
 from territory.study import Study
-from territory.tradeoff import read_moves, read_tradeoff
+from territory.tradeoff import STOP_BELOW, read_moves, read_tradeoff
 from territory.upload import ReadList
 
 MOST_MOVES = 10
@@ -42,6 +43,8 @@ class Case:
     clinics: dict[int, float]
     reps: list[str]
     loose_limit: float
+    things: str = "customers"  # what is being visited
+    notes: tuple[str, ...] = ()  # what the reader of the memo must know about the list
 
     @cached_property
     def key(self) -> str:
@@ -76,6 +79,7 @@ def example_case(study: Study) -> Case:
         clinics=study.clinics,
         reps=[f"Rep {letter}" for letter in "ABCDEF"],
         loose_limit=MAIN_LIMIT,
+        things="clinics",
     )
 
 
@@ -85,7 +89,34 @@ def loose_limit_for(plan: dict[int, int], clinics: dict[int, float]) -> float:
 
 
 def uploaded_case(found: ReadList) -> Case:
-    return Case(False, dict(found.plan), found.points, found.visits, found.reps, loose_limit_for(found.plan, found.visits))
+    limit = loose_limit_for(found.plan, found.visits)
+    return Case(False, dict(found.plan), found.points, found.visits, found.reps, limit, notes=list_notes(found))
+
+
+def list_notes(found: ReadList) -> tuple[str, ...]:
+    """What was changed or left out when the list was read. It goes in the memo, so the reader knows too."""
+    notes = []
+    if left := len(found.left_out):
+        notes.append(f"{left:,} of the {found.rows:,} rows in the list could not be used. "
+                     f"They hold {found.value_left_out:.0%} of its total.")
+    if missing := len(set(found.rep_values) - set(found.reps)):
+        notes.append(f"{missing} {'rep in the list is' if missing == 1 else 'reps in the list are'} not shown here.")
+    if shared := len(found.shared):
+        notes.append(f"{shared} {'area' if shared == 1 else 'areas'} had more than one rep. "
+                     "Here each counts only for the rep with the most potential in it.")
+    return (" ".join(notes),) if notes else ()
+
+
+def sensible_stop(gaps: list[float]) -> int:
+    """The study's stopping rule. If the first moves can do nothing alone, start from where they begin to help."""
+    helps = [n for n, left in enumerate(gaps) if gaps[0] - left >= STOP_BELOW * gaps[0]]
+    if not gaps[0] or not helps:
+        return 0
+    rest = gaps[helps[0] :]
+    for extra in range(len(rest) - 1):
+        if rest[extra] - rest[extra + 1] < STOP_BELOW * gaps[0]:
+            return helps[0] + extra
+    return len(gaps) - 1
 
 
 def with_plan(case: Case, plan: dict[int, int]) -> Case:
@@ -200,16 +231,13 @@ def change_between(before: dict[int, int], after: dict[int, int]) -> tuple:
 
 
 def move_table(study: Study, case: Case, after: dict[int, int]) -> pd.DataFrame:
-    """Each move with its size, when it can happen and the reason, in a workable order."""
+    """Each move with its size, when it can happen and what it does, in a workable order."""
     ordered, step_by_step = in_order(case.city(study), case.plan, change_between(case.plan, after))
-    totals, rows, moved = case.totals, [], {}
-    order = sorted(totals, key=totals.get, reverse=True)
+    totals, new_totals = case.totals, territory_totals(after, case.points)
+    rows, moved = [], {}
 
-    def place(rep: int) -> str:
-        position = order.index(rep) + 1
-        if position == 1:
-            return "has the most potential today"
-        return "has the least" if position == len(order) else f"is number {position} of {len(order)} by potential"
+    def change(rep: int) -> str:
+        return f"{case.reps[rep]} goes from {short_number(totals[rep])} to {short_number(new_totals.get(rep, 0))}"
 
     for area, rep in ordered:
         old = case.plan[area]
@@ -224,13 +252,18 @@ def move_table(study: Study, case: Case, after: dict[int, int]) -> pd.DataFrame:
                 "Area": study.names[area],
                 "From": case.reps[old],
                 "To": case.reps[rep],
-                "Potential": case.points[area],
-                "Clinics": case.clinics[area],
+                "Potential": round(case.points[area], 1),
+                case.things.capitalize(): case.clinics[area],
                 "When": when,
-                "Reason": f"{case.reps[old]} {place(old)}. {case.reps[rep]} {place(rep)}.",
+                "What it does": f"{change(old)}. {change(rep)}.",
             }
         )
-    return pd.DataFrame(rows, columns=["Area", "From", "To", "Potential", "Clinics", "When", "Reason"])
+    for row in rows:
+        waiting = [other["Area"] for other in rows if other["When"] == f"After {row['Area']}"]
+        if waiting and row["Potential"] < 0.01 * sum(totals.values()):
+            row["What it does"] = f"Links {row['To']} to {waiting[0]}. " + row["What it does"]
+    columns = ["Area", "From", "To", "Potential", case.things.capitalize(), "When", "What it does"]
+    return pd.DataFrame(rows, columns=columns)
 
 
 def rules_broken(study: Study, case: Case, after: dict[int, int], locked: frozenset) -> list[str]:
@@ -242,7 +275,7 @@ def rules_broken(study: Study, case: Case, after: dict[int, int], locked: frozen
     missing = set(case.plan.values()) - set(after.values())
     problems += [f"{case.reps[rep]} has no areas left." for rep in sorted(missing)]
     if not missing and furthest_from_average(after, case.clinics) > case.loose_limit + 1e-9:
-        problems.append(f"A rep is more than {case.loose_limit:.0%} away from the average number of clinics.")
+        problems.append(f"A rep is more than {case.loose_limit:.0%} away from the average number of {case.things}.")
     moved_locked = [study.names[a] for a in sorted(locked) if after[a] != case.plan[a]]
     if moved_locked:
         problems.append(f"Locked areas have moved: {', '.join(moved_locked)}.")

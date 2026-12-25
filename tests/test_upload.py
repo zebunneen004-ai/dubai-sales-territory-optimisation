@@ -5,8 +5,9 @@ import io
 import pandas as pd
 import pytest
 
+from territory.paths import REFERENCE
 from territory.study import load_study
-from territory.upload import UploadError, guess_columns, read_file, read_list
+from territory.upload import UploadError, guess_columns, known_names, names_to_check, read_file, read_list, similar_reps
 
 STUDY = load_study()
 GOOD = "Community,Rep,Potential,Visits\nAl Barsha First,Sara,10,3\nAL KARAMA,Omar,\"1,000\",2\nDubai Marina,Sara,5,1\n"
@@ -41,6 +42,7 @@ def test_rows_we_cannot_use_are_listed_with_their_row_number():
     assert left_out["row"].tolist() == [5, 6, 7, 8, 9]
     assert left_out["reason"].tolist()[:3] == ["area not recognised", "no area", "no rep"]
     assert left_out["reason"].str.startswith("value").sum() == 2
+    assert load(text).value_left_out == pytest.approx(3 / 1018)
 
 
 def test_an_area_with_two_reps_is_reported():
@@ -60,15 +62,49 @@ def test_arabic_rep_names_work():
         (b"%PDF-1.4 nonsense", "a.pdf", "CSV or an Excel"),
         (b"not really excel", "a.xlsx", "does not look like"),
         ("Community,Rep\nوسط,سارة\n".encode("cp1256"), "a.csv", "CSV UTF-8"),
-        ("Community,Rep\nالكرامة,Sara\nديرة,Omar\n", "a.csv", "No row could be used"),
+        ("Community,Rep\nباريس,Sara\nروما,Omar\n", "a.csv", "No row could be used"),
         ("Colour,Size\nred,1\n", "a.csv", "Choose the column"),
         ("Community,Rep\nAl Karama,Sara\nDubai Marina,Sara\n", "a.csv", "Only one rep"),
         ("Community,Rep\nParis,Sara\nRome,Omar\n", "a.csv", "No row could be used"),
         ("Community,Rep,Potential\nAl Karama,Sara,0\nDubai Marina,Omar,0\n", "a.csv", "is zero"),
-        ("Community,Rep,Potential\nAl Karama,Sara,\nDubai Marina,Omar,n/a\n", "a.csv", "No row could be used"),
+        ("Community,Rep,Potential\nAl Karama,Sara,\nDubai Marina,Omar,-1\n", "a.csv", "No row could be used"),
         ("Community,Community\nAl Karama,Sara\n", "a.csv", "same heading|Choose the column"),
     ],
 )
 def test_twelve_bad_files_each_get_a_clear_message(content, name, message):
     with pytest.raises(UploadError, match=message):
         load(content, name)
+
+
+def test_arabic_area_names_work():
+    found = load("Community,Rep\nالكرامة,Sara\nالقرهود,Omar\n")
+    assert found.rows_used == 2 and {STUDY.names[a] for a in found.points if found.points[a]} == {"Al Karama", "Al Garhoud"}
+
+
+def test_columns_are_guessed_by_what_is_in_them():
+    table = read_file("a.csv", b"Customer,Location,Account Manager,Annual Sales (AED)\nClinic A,Karama,Omar,\"1,000\"\n")
+    assert guess_columns(table) == {
+        "area": "Location", "rep": "Account Manager", "value": "Annual Sales (AED)", "visits": None}
+
+
+def test_everyday_names_are_asked_about_and_never_guessed_in_silence():
+    names = pd.Series(["Deira", "Deira", "Busines Bay", "Atlantis", "JVC", "Karama", ""])
+    asked = names_to_check(STUDY, names).set_index("name")
+    assert set(asked.index) == {"Deira", "Busines Bay", "Atlantis"} and asked.loc["Deira", "rows"] == 2
+    assert STUDY.names[asked.loc["Busines Bay", "area"]] == "Business Bay" and pd.isna(asked.loc["Atlantis", "area"])
+    assert not {"DEIRA", "AL BARSHA", "BARSHA"} & set(known_names(STUDY))
+
+
+def test_answers_about_names_are_used():
+    table = read_file("a.csv", b"Community,Rep\nDeira,Sara\nMirdif,Omar\n")
+    found = read_list(STUDY, table, guess_columns(table), {"Deira": 129})
+    assert found.rows_used == 2 and found.points[129] == 1
+
+
+def test_every_name_we_know_is_an_area_in_the_study():
+    for name in pd.read_csv(REFERENCE / "upload_names.csv")["area_id"]:
+        assert name in STUDY.graph
+
+
+def test_names_that_look_like_one_rep_spelled_two_ways():
+    assert similar_reps(["Fatima Hasan", "Fatima Hassan", "Omar Said", "Rep 11", "Rep 12"]) == [("Fatima Hasan", "Fatima Hassan")]

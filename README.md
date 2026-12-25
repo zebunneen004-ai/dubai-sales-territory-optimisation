@@ -34,7 +34,7 @@ So the answer depends on what a manager would accept. It also depends on the est
 
 ## The app
 
-It opens on the example. You can also load your own list, lock areas, move areas on the map, set targets, work out headcount, and download a memo, an Excel file and a CSV. It runs on your computer and sends nothing out.
+It opens on the example. You can also load your own list, lock areas, move areas on the map, set targets, work out headcount, and download a memo, an Excel file and a CSV. It runs on your computer and sends nothing out. An AI tester found a bad fault with everyday area names, now fixed. [What it found](docs/app_checks.md)
 
 ```bash
 python -m territory.app
@@ -45,6 +45,7 @@ python -m territory.app
 - The best plan's gap is 22% smaller than you get by repeating the single best move, on average over 2 to 10 moves. The mark was 10%.
 - For up to three moves it was only 6.6% smaller. **That is a miss.** For a few moves, the simple way is good enough.
 - The moves still help when the estimates are wrong by 10% to 30% at random. A special "safer" plan turned out to be the same plan. **That is a miss too.**
+- The app's quick rank for your own list takes 31 seconds. The mark was 30. **A miss.**
 - The sampling passed the checks written down first. A review then showed those checks were too easy. **On harder small maps most ranks came out too low, by up to 20 points.** So treat a rank as rough.
 
 ## What it can't do

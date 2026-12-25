@@ -14,9 +14,11 @@ import numpy as np
 from gerrychain import Graph, MarkovChain, Partition, constraints
 from gerrychain.partition import recursive_tree_part
 from gerrychain.proposals import recom
+from gerrychain.tree import PopulationBalanceError, bipartition_tree
 from gerrychain.updaters import Tally
 
 WORK = "work"
+TRIES_PER_CUT, FRESH_STARTS = 2_000, 25  # for the starting plan only
 
 
 class PlanError(ValueError):
@@ -54,6 +56,26 @@ class SampleRun:
     seed: int
 
 
+def _starting_plan(plain: nx.Graph, reps: int, average: float, limit: float, generator: random.Random) -> dict:
+    """A random plan that follows the rules.
+
+    It is cut off one territory at a time, and what is left can turn out to be impossible
+    to split. So we give up on a dead end early and begin again.
+    """
+    for _ in range(FRESH_STARTS):
+        try:
+            return recursive_tree_part(
+                Graph.from_networkx(plain), range(reps), average, WORK, limit,
+                bipartition_tree_fn=partial(bipartition_tree, max_attempts=TRIES_PER_CUT), rng=generator,
+            )
+        except (RuntimeError, PopulationBalanceError):
+            continue
+    raise PlanError(
+        f"No starting plan was found with every rep within {limit:.0%} of the average. "
+        "Use fewer reps or a looser limit."
+    )
+
+
 def sample_plans(
     graph: nx.Graph, work: Mapping[Hashable, float], reps: int, limit: float, steps: int, seed: int
 ) -> SampleRun:
@@ -72,15 +94,7 @@ def sample_plans(
     average = sum(work.values()) / reps
 
     generator = random.Random(seed)
-    try:
-        start = recursive_tree_part(
-            Graph.from_networkx(plain), range(reps), average, WORK, limit, rng=generator
-        )
-    except RuntimeError as problem:
-        raise PlanError(
-            f"No starting plan was found with every rep within {limit:.0%} of the average. "
-            "Use fewer reps or a looser limit."
-        ) from problem
+    start = _starting_plan(plain, reps, average, limit, generator)
     chain = MarkovChain(
         proposal_fn=partial(recom, pop_col=WORK, pop_target=average, epsilon=limit),
         constraints=[constraints.contiguous],

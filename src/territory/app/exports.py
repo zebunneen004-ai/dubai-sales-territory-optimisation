@@ -93,7 +93,7 @@ def _map(study: Study, case: Case, plan: dict[int, int], moved: set[int], width:
     small = width / MAP_WIDTH
     for rep, (x, y, half) in label_spots(shapes, case.clinics, texts).items():
         x, y = x * small, drawing.height - y * small
-        half, tall = half * small * 1.15, 15 * small
+        half, tall = half * small * 1.15, 12.5 * small
         drawing.add(Rect(x - half, y - tall, 2 * half, 2 * tall, rx=tall, ry=tall, fillColor=colors.white,
                          strokeColor=colors.HexColor("#191919"), strokeWidth=0.6))
         drawing.add(String(x, y - 2.8, texts[rep], fontName=names[rep][1], fontSize=7.5, textAnchor="middle"))
@@ -101,7 +101,7 @@ def _map(study: Study, case: Case, plan: dict[int, int], moved: set[int], width:
 
 
 def memo_pdf(study: Study, case: Case, after: dict[int, int], title: str, before_moves: Sequence[str],
-             after_moves: Sequence[str]) -> bytes:
+             after_moves: Sequence[str], made_on: str) -> bytes:
     """One page: the headline, two maps, the moves, and what the reader should know."""
     ink, soft = colors.HexColor("#191919"), colors.HexColor("#5f5f5f")
     text = ParagraphStyle("text", fontName="Helvetica", fontSize=9.5, leading=13, textColor=ink, spaceAfter=3)
@@ -117,33 +117,36 @@ def memo_pdf(study: Study, case: Case, after: dict[int, int], title: str, before
         return escape(line).format(*names)
 
     moves = move_table(study, case, after)
+    maps = [("<b>Now</b>", case.plan, set())]
+    if len(moves):
+        maps.append(("<b>After</b> (thick outline: moved)", after, {a for a in after if after[a] != case.plan[a]}))
     story = [
-        Paragraph("Real Dubai clinics. Fictional company. Estimated potential, in points."
-                  if case.is_example else "Made from your own list.", note),
+        Paragraph(("Sales territories memo, " + made_on + ". ") + (
+            "Real Dubai clinics. Fictional company. Estimated potential, in points."
+            if case.is_example else "Made from your own list."), note),
         Paragraph(with_names(title), head),
         *(Paragraph(with_names(line), text) for line in before_moves),
         Spacer(1, 3 * mm),
         Table(
-            [[Paragraph("<b>Now</b>", small), Paragraph("<b>After</b> (thick outline: moved)", small)],
-             [_map(study, case, case.plan, set(), width / 2 - 4 * mm),
-              _map(study, case, after, {a for a in after if after[a] != case.plan[a]}, width / 2 - 4 * mm)]],
-            colWidths=[width / 2] * 2, style=TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0)]),
+            [[Paragraph(words, small) for words, *_ in maps],
+             [_map(study, case, plan, moved, width / 2 - 4 * mm) for _, plan, moved in maps]],
+            colWidths=[width / 2] * len(maps), hAlign="LEFT", style=TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0)]),
         ),
         Paragraph("Blue: more potential than average. Red: less. Grey: about average.", note),
         Spacer(1, 2 * mm),
     ]
     if len(moves):
-        heads = {"Area": small, "From": small, "To": small, "Potential": right, "Clinics": right, "When": small}
+        heads = {"Area": small, "From": small, "To": small, "Potential": right, case.things.capitalize(): right, "When": small}
         rows = [[Paragraph(f"<b>{h}</b>", style) for h, style in heads.items()]]
         decimals = potential_decimals(case)
-        for move in moves.head(MOST_ROWS_IN_MEMO).itertuples():
-            old, new = case.reps.index(move.From), case.reps.index(move.To)
+        for area, giver, taker, potential, count, when, _ in moves.head(MOST_ROWS_IN_MEMO).itertuples(index=False):
+            old, new = case.reps.index(giver), case.reps.index(taker)
             rows.append([
-                Paragraph(escape(move.Area), small), Paragraph(names[old], small), Paragraph(names[new], small),
-                Paragraph(f"{move.Potential:,.{decimals}f}", right), Paragraph(f"{move.Clinics:,.0f}", right),
-                Paragraph(escape(move.When), small),
+                Paragraph(escape(area), small), Paragraph(names[old], small), Paragraph(names[new], small),
+                Paragraph(f"{potential:,.{decimals}f}", right), Paragraph(f"{count:,.0f}", right),
+                Paragraph(escape(when), small),
             ])
-        shares = (0.25, 0.14, 0.14, 0.12, 0.08, 0.27)
+        shares = (0.25, 0.14, 0.14, 0.12, 0.11, 0.24)
         story.append(Table(rows, colWidths=[width * s for s in shares], style=TableStyle([
             ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#d5d5d5")),
             ("LEFTPADDING", (0, 0), (-1, -1), 0), ("LEFTPADDING", (5, 0), (5, -1), 10), ("TOPPADDING", (0, 0), (-1, -1), 2),
@@ -176,7 +179,7 @@ def _write_sheet(book: openpyxl.Workbook, name: str, table: pd.DataFrame, format
                 cell.data_type = "s"  # text stays text, even if it starts with "="
             elif column in formats:
                 cell.number_format = formats[column]
-            cell.alignment = Alignment(vertical="top", wrap_text=column == "Reason")
+            cell.alignment = Alignment(vertical="top", wrap_text=column == "Notes")
         longest = max([len(str(column)), *(len(str(v)) for v in table[column])])
         sheet.column_dimensions[letter].width = min(max(longest + 2, 9), 60)
     sheet.freeze_panes = "A2"
@@ -196,8 +199,8 @@ def rep_table(case: Case, after: dict[int, int]) -> pd.DataFrame:
             "Rep": case.reps,
             "Potential now": [before_points[r] for r in range(len(case.reps))],
             "Potential after": [after_points.get(r, 0.0) for r in range(len(case.reps))],
-            "Clinics now": [before_work[r] for r in range(len(case.reps))],
-            "Clinics after": [after_work.get(r, 0.0) for r in range(len(case.reps))],
+            f"{case.things.capitalize()} now": [before_work[r] for r in range(len(case.reps))],
+            f"{case.things.capitalize()} after": [after_work.get(r, 0.0) for r in range(len(case.reps))],
         }
     )
 
@@ -206,8 +209,9 @@ def moves_excel(study: Study, case: Case, after: dict[int, int], notes: Sequence
     """Three sheets: the moves, each rep before and after, and what the numbers mean."""
     book = openpyxl.Workbook()
     book.remove(book.active)
-    _write_sheet(book, "Moves", move_table(study, case, after), {"Potential": "#,##0.0", "Clinics": "#,##0"})
-    points = {"Potential now": "#,##0.0", "Potential after": "#,##0.0", "Clinics now": "#,##0", "Clinics after": "#,##0"}
+    _write_sheet(book, "Moves", move_table(study, case, after), {"Potential": "#,##0.0", case.things.capitalize(): "#,##0"})
+    points = {f"{what} {when}": style for when in ("now", "after")
+              for what, style in (("Potential", "#,##0.0"), (case.things.capitalize(), "#,##0"))}
     _write_sheet(book, "Reps", rep_table(case, after), points)
     gaps = [gap(case.totals.values()), gap(territory_totals(after, case.points).values())]
     _write_sheet(book, "Gap", pd.DataFrame({"": ["Now", "After"], "Gap": gaps}), {"Gap": "0.0%"})
@@ -233,7 +237,7 @@ def crm_csv(study: Study, case: Case, after: dict[int, int], uploaded: tuple[pd.
     if uploaded is None:
         table = pd.DataFrame(
             {
-                "Community": [study.names[area] for area in sorted(after)],
+                "Community": [study.graph.nodes[area]["name"] for area in sorted(after)],
                 "Community code": sorted(after),
                 "Previous rep": [case.reps[case.plan[area]] for area in sorted(after)],
                 "New rep": [case.reps[after[area]] for area in sorted(after)],

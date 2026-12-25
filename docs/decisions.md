@@ -80,3 +80,7 @@ An AI reviewer that had not written the code looked for faults. What changed is 
 | 37 | Names that start with = + - or @ get a ' in the CSV | Otherwise Excel could run them as a formula |
 | 38 | The visit counts, 8 visits a day and 200 days a year are our guesses | We have no source for them, so they are labelled and can be edited |
 | 39 | Ship the DejaVu Sans font | So Arabic rep names print correctly in the PDF. Its licence allows it |
+| 40 | An everyday area name is read without asking only if at least 5 clinics mention it and over 70% of them are in one area. Otherwise the app asks | A wrong guess in silence gave a wrong memo in the AI tester's run |
+| 41 | The app says "don't use the result" when over 5% of the total is left out or a rep is missing | Our own choice of line. The memo states what was left out, even below it |
+| 42 | For uploaded lists, the stopping rule starts from the first number of moves that helps by 5% | Sometimes no single move is allowed but two together are. The study's results use the original rule |
+| 43 | A dead end while drawing the first random plan is tried again, up to 25 times | It stopped one harder test map. All 24 Dubai runs came out identical before and after |
