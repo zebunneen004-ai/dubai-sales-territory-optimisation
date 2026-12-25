@@ -6,7 +6,6 @@ Run it with:  python -m territory.suggest   (after python -m territory.rank)
 import json
 import random
 import time
-from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 
 import numpy as np
@@ -20,6 +19,7 @@ from territory.plans import PLAN_NAMES
 from territory.rank import MAIN_LIMIT, SEEDS, STEPS, load_run
 from territory.sample import gaps, share_fairer, totals_by_plan
 from territory.study import Study, load_study
+from territory.workers import worker_pool
 
 REPS = 6
 MOST_MOVES = 3
@@ -174,7 +174,7 @@ def save_histogram() -> None:
 def main() -> None:
     save_histogram()
     names = list(PLAN_NAMES)
-    with ProcessPoolExecutor() as pool:
+    with worker_pool() as pool:
         found = list(pool.map(suggest_for_plan, names))
         background = list(pool.map(_background_plan, range(BACKGROUND_PLANS)))
         examples = list(pool.map(_random_example, range(2000), chunksize=50))

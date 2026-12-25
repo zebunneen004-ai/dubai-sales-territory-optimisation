@@ -4,12 +4,10 @@ import json
 import math
 import os
 import re
-from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, replace
 from functools import cached_property
 from hashlib import sha256
-from multiprocessing import get_context
 
 import networkx as nx
 import numpy as np
@@ -28,6 +26,7 @@ from territory.sample import PlanError, gaps, sample_plans, share_fairer, totals
 from territory.study import Study
 from territory.tradeoff import STOP_BELOW, read_moves, read_tradeoff
 from territory.upload import ReadList
+from territory.workers import worker_pool
 
 MOST_MOVES = 10
 QUICK_STEPS, QUICK_RUNS = 5_000, 4
@@ -229,7 +228,7 @@ def sampled_gaps_for(study: Study, case: Case) -> dict[float, list[np.ndarray]]:
     ]
     try:
         # "spawn" starts clean helpers, the way Windows always does.
-        with ProcessPoolExecutor(min(len(tasks), os.cpu_count() or 1), get_context("spawn")) as pool:
+        with worker_pool(min(len(tasks), os.cpu_count() or 1)) as pool:
             found = list(pool.map(_quick_run, tasks))
     except BrokenProcessPool:  # some computers do not allow helpers, so do it one by one
         found = [_quick_run(task) for task in tasks]

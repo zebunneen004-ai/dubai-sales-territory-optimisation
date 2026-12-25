@@ -5,7 +5,6 @@ Run it with:  python -m territory.review_checks   (after python -m territory.str
 
 import json
 import random
-from concurrent.futures import ProcessPoolExecutor
 
 import networkx as nx
 import numpy as np
@@ -23,6 +22,7 @@ from territory.stress import BAD_CASE, TO_JUDGE, gaps_in, made_up_truths
 from territory.study import load_study
 from territory.suggest import REPS, study_city
 from territory.tradeoff import STOP_BELOW, read_moves, read_tradeoff
+from territory.workers import worker_pool
 
 LEAD = "district"
 CAPS = (0.85, 0.75, 0.65, 0.55, 0.45)
@@ -161,7 +161,7 @@ def can_one_more_move_help(_: int = 0) -> dict:
 
 def main() -> None:
     tasks = [(seed, limit) for limit in (MAIN_LIMIT, STRICT_LIMIT) for seed in range(RANDOM_MAPS)]
-    with ProcessPoolExecutor() as pool:
+    with worker_pool() as pool:
         maps = pool.map(random_map, tasks)
         curve, errors = pool.map(rank_by_unevenness, [0]), pool.map(every_error_at_once, [0])
         found = {

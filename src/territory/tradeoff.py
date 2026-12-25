@@ -4,7 +4,6 @@ Run it with:  python -m territory.tradeoff   (after python -m territory.rank, ab
 """
 
 import json
-from concurrent.futures import ProcessPoolExecutor
 
 import networkx as nx
 import numpy as np
@@ -21,6 +20,7 @@ from territory.plans import PLAN_NAMES, furthest_from_average
 from territory.sample import share_fairer
 from territory.study import Study, load_study
 from territory.suggest import PASS_MARK, REPS, STRICT_LIMIT, sampled_gaps, study_city
+from territory.workers import worker_pool
 
 MOST_MOVES = 10
 SECONDS = 120
@@ -119,7 +119,7 @@ def main() -> None:
     city = study_city(study)
     tasks = [(name, moves, float("inf")) for name in PLAN_NAMES for moves in range(1, MOST_MOVES + 1)]
     limited = [(name, MOST_MOVES, clinics) for name in PLAN_NAMES for clinics in CLINIC_LIMITS]
-    with ProcessPoolExecutor() as pool:
+    with worker_pool() as pool:
         solved = dict(zip(tasks + limited, pool.map(_solve, tasks + limited)))
 
     rows, broken = [], 0

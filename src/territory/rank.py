@@ -6,7 +6,6 @@ Run it with:  python -m territory.rank          (about 10 minutes)
 
 import json
 import sys
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pandas as pd
@@ -29,6 +28,7 @@ from territory.sample import (
 )
 from territory.small_maps import HARD_MAPS, SMALL_MAPS, check_hard_map, check_small_map
 from territory.study import Study, load_study
+from territory.workers import worker_pool
 
 MAIN_LIMIT, STRICT_LIMIT = 0.85, 0.25
 STEPS = 50_000
@@ -181,7 +181,7 @@ def main(reuse: bool = False) -> None:
     SAMPLES.mkdir(parents=True, exist_ok=True)
     RESULTS.mkdir(exist_ok=True)
     tasks = [(reps, limit, seed) for reps, limit in SETTINGS for seed in SEEDS]
-    with ProcessPoolExecutor() as pool:
+    with worker_pool() as pool:
         if not reuse:
             list(pool.map(_run_and_save, tasks))
         small_maps = pool.map(_check_map, SMALL_MAPS)
