@@ -222,6 +222,7 @@ def page_body(f: dict) -> str:
 <h1>One rep has {f['times']:.1f} times the potential of another. {number.capitalize()} moves cut the gap between the team's highest and lowest rep by {f['cut']:.0%}.</h1>
 <p class="lead">A company splits Dubai between six sales reps, one group of city districts each.
 {rich} gets the most to sell to and {poor} the least.</p>
+<p><a href="app.html">Open the live demo</a> to move areas yourself.</p>
 <p><strong>Read this first.</strong> {assumptions()} "Health facilities" means everything with a licence: clinics, pharmacies, opticians, laboratories, hospitals and more.</p>
 
 <div class="two">
