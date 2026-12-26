@@ -3,7 +3,7 @@
 from html import escape
 
 from territory.estimate import VERSIONS
-from territory.facts import LEAD_PLAN, LOOSE, STRICT, largest_swing, other_versions, percent, rank_of, tradeoff_rows
+from territory.facts import LEAD_PLAN, LOOSE, STRICT, count_word, largest_swing, other_versions, percent, rank_of, tradeoff_rows
 from territory.plans import PLAN_NAMES
 from territory.suggest import rep_name
 
@@ -182,7 +182,7 @@ def option_rows(f: dict) -> list[list]:
     """The recommended moves beside the ones that keep every rep within 25%. Added after the results."""
     rows = [
         ["Leave it as it is", 0, 0, f"{f['gap']:.0%}", f"{f['furthest']:.0%}", "", f"{percent(f['strict'])} *", ""],
-        [f"Fewest moves (within {LOOSE:.0%})", len(f["moves"]), f["clinics_moved"], f"{f['after_gap']:.0%}", f"{f['furthest_after']:.0%}",
+        [f"Recommended {count_word(len(f['moves']))}-move plan", len(f["moves"]), f["clinics_moved"], f"{f['after_gap']:.0%}", f"{f['furthest_after']:.0%}",
          f"{f['least_cut']:.0%} to {f['most_cut']:.0%}", f"{percent(f['five_strict'])} *", "proven best" if f["proven"] else "best found"],
     ]
     for option in f["strict_option"]["options"]:

@@ -12,7 +12,7 @@ from territory.charts import (
     MAP_EAST, MAP_NORTH, MAP_SOUTH, MAP_WEST, MAP_WIDTH, histogram, map_definitions, settling_chart, territory_map, tradeoff_chart,
 )
 from territory.estimate import VERSIONS
-from territory.facts import LEAD_PLAN, LOOSE, STRICT, at_least, collect, percent, tradeoff_rows
+from territory.facts import LEAD_PLAN, LOOSE, STRICT, at_least, collect, count_word, percent, tradeoff_rows
 from territory.paths import RESULTS, ROOT
 from territory.plans import PLAN_NAMES
 from territory.suggest import rep_name
@@ -62,11 +62,6 @@ MAP_KEY = (
     '<span><i style="background:var(--high1)"></i>above</span>'
     '<span><i style="background:var(--high2)"></i>over 25% above</span></div>'
 )
-
-
-def count_word(number: int) -> str:
-    words = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
-    return words[number]
 
 
 def moves_sentence(f: dict) -> str:
@@ -251,12 +246,12 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 <p>{fewer_clinics(f)}</p>
 <p class="soft">The simple fix means making the single best move, again and again. At {number} moves ours leaves a gap {f['better_at_stop']:.0%} smaller. "Proven" means proven under our weights, with every territory in one piece and every rep within 85% of the average number of facilities.</p>
 
-<h2>Your choice: fewest moves, or even workloads</h2>
+<h2>Your choice: the recommended plan, or even workloads</h2>
 <p class="soft">Added after the results were known, so it has no pass mark. The recommendation above has not changed.</p>
 <p>{strict_choice(f)}</p>
 {html_table(OPTION_HEADER, option_rows(f), {1, 2, 3, 4, 5, 6})}
 <p class="soft">* This plan breaks the 25% rule itself, so it could never be in that group.</p>
-<p>{strict_rank(f)} So the choice is yours. Fewest moves disturbs the fewest areas. Even workloads costs more moves and keeps every rep within 25% of the average number of facilities.</p>
+<p>{strict_rank(f)} So the choice is yours. The recommended plan moves fewer areas. It has {number} moves because of the stopping rule we wrote down first, not because of the 85% limit, which today's plan already meets. Even workloads costs more moves and keeps every rep within 25% of the average number of facilities.</p>
 
 <h2>Is this plan unfair?</h2>
 <h3>Equal numbers aren't enough</h3>

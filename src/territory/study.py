@@ -1,7 +1,7 @@
 """The small files every later step reads.
 
-They hold counts per community and nothing about any single clinic, so the
-analysis can be rerun without the raw downloads.
+They hold counts per community, simplified community boundaries and nothing
+about any single clinic, so the analysis can be rerun without the raw downloads.
 """
 
 from dataclasses import dataclass

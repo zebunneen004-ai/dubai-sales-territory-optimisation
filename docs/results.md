@@ -129,7 +129,7 @@ The five moves leave Rep C with 31% more facilities than average. If every rep m
 | Choice | Areas moved | Facilities moved | Gap after | Furthest rep from average | Cut with other weights | Less fair than, strict plans | How sure |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Leave it as it is | 0 | 0 | 91% | 75% |  | 96% * |  |
-| Fewest moves (within 85%) | 5 | 328 | 34% | 31% | 38% to 66% | 5% * | proven best |
+| Recommended five-move plan | 5 | 328 | 34% | 31% | 38% to 66% | 5% * | proven best |
 | Even workloads (within 25%) | 7 | 402 | 34% | 25% | 37% to 62% | 5% | best found |
 | Even workloads (within 25%) | 8 | 448 | 27% | 25% | 44% to 70% | 2% | best found |
 

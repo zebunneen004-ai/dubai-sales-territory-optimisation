@@ -37,7 +37,7 @@ What a critical expert would say, and what went wrong along the way.
 - There is no staff file, so size comes from the type of facility alone.
 - "Connected" means two areas share a border. It does not mean the drive is easy.
 - The facility file is from February 2026. Facilities open and close.
-- The terms of use are not confirmed. Check them before publishing.
+- The terms of use are not confirmed for either file. That covers the community boundaries in `data/study/shapes.geojson` as well as the facility counts. Check them before publishing.
 
 ## The company
 

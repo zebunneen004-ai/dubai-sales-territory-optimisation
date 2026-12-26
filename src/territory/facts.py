@@ -21,6 +21,11 @@ LEAD_PLAN = "district"  # chosen before any rank was seen, see docs/decisions.md
 LOOSE, STRICT = 0.85, 0.25
 
 
+def count_word(number: int) -> str:
+    words = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+    return words[number]
+
+
 def percent(share: float) -> str:
     """Whole percent, without ever rounding a small share to 0 or a large one to 100."""
     if 0 < share < 0.01:

@@ -29,7 +29,7 @@ The health professionals file would not download, so we have **no staff numbers*
 6. **Is Dubai Healthcare City included?** Yes, 161 clinics. We cannot confirm that is all of them.
 7. **Is any district thin?** No district with at least 2% of facilities is missing. The unplaced ones have no usable location, so we cannot say which district lost them.
 8. **Duplicates, closed clinics, tests, Arabic?** 155 repeated rows removed. Closed, cancelled and expired facilities are left out. No test rows found. All Arabic names load correctly.
-9. **Terms of use?** Not confirmed. The official pages could not be opened from the build machine. A search found only a **draft** Dubai Pulse licence that allows reuse with attribution. **Check the live terms before publishing.** Until then only counts per community are kept in git.
+9. **Terms of use?** Not confirmed. The official pages could not be opened from the build machine. A search found only a **draft** Dubai Pulse licence that allows reuse with attribution. **Check the live terms before publishing.** What git holds from the two files: the number of facilities per community by type and status, and the names, centre points and boundaries of the communities, simplified to about 60 metres. The published maps are drawn from those boundaries. The raw files and the rows for single facilities are not in git.
 
 ## The biggest doubt: which facilities are active
 

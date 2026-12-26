@@ -108,3 +108,5 @@ From here on we say "health facilities" for counts that include pharmacies, opti
 | 53 | The main recommendation stays five moves. The 25% options are shown beside it as the manager's choice | The five came from a rule written down first. The other question was asked after we knew the results |
 | 54 | The search for the 25% options also carries the changes that come closest to the rule | Today's plan breaks the rule, so the usual search has no valid plan to start from. The usual search is unchanged |
 | 55 | Lead with "equal numbers aren't enough", and put the 1% and 96% ranks below it | It answers a question managers ask, and it leans less on our choice of workload rule. It is labelled as added after the results |
+| 56 | Call the five moves "Recommended five-move plan", not "Fewest moves (within 85%)" | Today's plan already meets the 85% limit with no moves. Five comes from the stopping rule written down first |
+| 57 | Say plainly that git also holds the community boundaries. This corrects entry 9 | Entry 9 and the data report spoke only of counts, but the maps need the shapes. The terms of use must cover both |

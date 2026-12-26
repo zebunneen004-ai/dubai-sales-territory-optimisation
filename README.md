@@ -18,12 +18,12 @@ In this example Rep C has 2.3 times the potential of Rep B. **Moving five areas 
 
 ## A choice for the manager
 
-Added after the results. Five moves leave one rep with 31% more facilities than average. If every rep must be within 25%, it takes at least seven moves.
+The five moves come from a stopping rule I wrote down before the results. The other options were added after. Five moves leave one rep with 31% more facilities than average. If every rep must be within 25%, it takes at least seven moves.
 
 | Choice | Areas moved | Facilities moved | Gap after | Furthest rep from average | Cut with other weights | Less fair than, strict plans | How sure |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Leave it as it is | 0 | 0 | 91% | 75% |  | 96% * |  |
-| Fewest moves (within 85%) | 5 | 328 | 34% | 31% | 38% to 66% | 5% * | proven best |
+| Recommended five-move plan | 5 | 328 | 34% | 31% | 38% to 66% | 5% * | proven best |
 | Even workloads (within 25%) | 7 | 402 | 34% | 25% | 37% to 62% | 5% | best found |
 | Even workloads (within 25%) | 8 | 448 | 27% | 25% | 44% to 70% | 2% | best found |
 
@@ -41,7 +41,7 @@ Added after the results. Five moves leave one rep with 31% more facilities than 
 
 ## How it works
 
-1. **Clean and place the data.** 97.5% of the facilities are matched to a community, in SQL (DuckDB).
+1. **Clean and place the data.** 97.5% of the facilities are matched to a community in Python, mostly by area name, and by coordinates (GeoPandas) when the name isn't enough. The cleaned tables go into DuckDB, where SQL checks them and adds up each territory.
 2. **Score each community** from the facilities in it, and measure the gap: richest territory minus poorest, divided by the average.
 3. **Compare the plan with thousands of others.** Join two neighbouring territories, split them again at random, repeat. This is ReCom, a method used to check whether election maps are fair. I haven't seen it done for sales territories.
 4. **Find the best moves** with a solver, for one move, two moves and so on.
@@ -67,7 +67,7 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-This rebuilds everything from the counts in `data/study`, in about an hour on four cores. It also recalculates the numbers with separately written code.
+This rebuilds everything from the counts and map shapes in `data/study`, in about an hour on four cores. It also recalculates the numbers with separately written code.
 
 ```bash
 python -m territory
