@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from territory.app.case import Case, plain, join_pieces, loose_pieces, uploaded_case
+from territory.app.locks import lock_problems, pick_locks
 from territory.measures import gap
 from territory.study import Study
 from territory.upload import (
@@ -147,8 +148,8 @@ def _today(case: Case) -> None:
                      name: st.column_config.NumberColumn(format="localized", step=1) for name in ("Potential", "Customers")})
 
 
-def upload_view(study: Study) -> tuple[Case, tuple[pd.DataFrame, ReadList]] | None:
-    """Returns a plan that is ready to use, or None while something is still missing."""
+def upload_view(study: Study) -> tuple[Case, frozenset, tuple[pd.DataFrame, ReadList]] | None:
+    """Returns a plan that is ready to use and its locked areas, or None while something is still missing."""
     st.title("Is your plan fair?")
     st.write("Give one row for each customer, or one for each area. It needs a column for the area of Dubai "
              "and one for the rep. The file stays on this computer.")
@@ -189,6 +190,14 @@ def upload_view(study: Study) -> tuple[Case, tuple[pd.DataFrame, ReadList]] | No
                                     if joined_names == 1 else f"{joined_names} reps spelled two ways are counted as one person each."))
     if set(found.rep_values) - set(found.reps):
         return None
+    st.write("**Must some areas stay with their rep?** Lock them here. Nothing moves them, not even tidying up the list.")
+    locked = pick_locks(study, case, st)
+    if problems := lock_problems(study, case, locked):
+        with st.container(border=True):
+            _today(case)
+            for problem in problems:
+                st.error(problem)
+        return None
     pieces = loose_pieces(study, case)
     if pieces:
         with st.container(border=True):
@@ -197,11 +206,11 @@ def upload_view(study: Study) -> tuple[Case, tuple[pd.DataFrame, ReadList]] | No
             customers = sum(case.clinics[area] for area in areas)
             st.write(f"**{len(pieces)} {'territory is' if len(pieces) == 1 else 'territories are'} in more than one piece.** "
                      f"We can only suggest moves when each territory is joined up. That means giving {_areas(len(areas))} with "
-                     f"{customers:,.0f} customers to a neighbour first. They will be in the list of changes.")
+                     f"{customers:,.0f} customers to a neighbour first. They will be in the list of changes. If one of them must stay, lock it above.")
             with st.expander("See those areas"):
                 for rep, cut_off in pieces.items():
                     st.write(f"{plain(case.reps[rep])}: {', '.join(study.names[area] for area in cut_off)}")
             if not st.checkbox("Join them up and suggest moves", key=f"{file.file_id}-join-{case.key}"):
                 return None
-            case = join_pieces(study, case)
-    return case, (table, found)
+            case = join_pieces(study, case, locked)
+    return case, locked, (table, found)

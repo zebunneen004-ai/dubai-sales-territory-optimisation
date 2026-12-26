@@ -33,6 +33,10 @@ QUICK_STEPS, QUICK_RUNS = 5_000, 4
 SOLVER_SECONDS = 8
 
 
+class LockError(ValueError):
+    """A locked area can't stay as it is. The message says which one."""
+
+
 @dataclass(frozen=True)
 class Case:
     """A plan with its numbers. Areas are numbered as in the study, reps from 0.
@@ -64,6 +68,15 @@ class Case:
     def holdings(self) -> dict[tuple[int, int], tuple[float, float]]:
         return self.held or {(area, rep): (self.points[area], self.clinics[area]) for area, rep in self.plan.items()}
 
+    @cached_property
+    def holders(self) -> dict[int, set[int]]:
+        """Who has each area in the list as given. An area that isn't in the list has the rep we gave it to."""
+        listed = {area for area, _ in self.holdings}
+        found = {area: {rep} for area, rep in self.drawn_plan.items() if area not in listed}
+        for area, rep in self.holdings:
+            found.setdefault(area, set()).add(rep)
+        return found
+
     @property
     def totals(self) -> dict[int, float]:
         """Each rep's potential now, as in the list."""
@@ -81,8 +94,8 @@ class Case:
 
     def changes(self, after: dict[int, int]) -> list[tuple[int, int, float, float]]:
         """Every (area, old rep, potential, customers) that would change rep, compared with the list."""
-        found = [(area, rep, p, w) for (area, rep), (p, w) in self.holdings.items() if after[area] != rep and (p or w)]
-        listed = {area for area, *_ in found}
+        found = [(area, rep, p, w) for (area, rep), (p, w) in self.holdings.items() if after[area] != rep]
+        listed = {area for area, _ in self.holdings}
         found += [(area, rep, 0.0, 0.0) for area, rep in self.plan.items() if after[area] != rep and area not in listed]
         return sorted(found)
 
@@ -114,7 +127,7 @@ def example_case(study: Study) -> Case:
         clinics=study.clinics,
         reps=[f"Rep {letter}" for letter in "ABCDEF"],
         loose_limit=MAIN_LIMIT,
-        things="clinics",
+        things="health facilities",
     )
 
 
@@ -189,12 +202,24 @@ def loose_pieces(study: Study, case: Case) -> dict[int, list[int]]:
     return found
 
 
-def join_pieces(study: Study, case: Case) -> Case:
-    """Give each cut-off area to the nearest main territory."""
+def moved_locks(case: Case, after: dict[int, int], locked: frozenset) -> list[int]:
+    """Locked areas where someone in the list as given would lose customers. Tidying up counts as moving."""
+    return [area for area in sorted(locked) if case.holders[area] != {after[area]}]
+
+
+def check_locks(study: Study, case: Case, after: dict[int, int], locked: frozenset) -> None:
+    if moved := moved_locks(case, after, locked):
+        raise LockError(f"Locked areas would move: {', '.join(study.names[area] for area in moved)}.")
+
+
+def join_pieces(study: Study, case: Case, locked: frozenset = frozenset()) -> Case:
+    """Give each cut-off area to the nearest main territory. Stops if that would move a locked area."""
     cut_off = {area for areas in loose_pieces(study, case).values() for area in areas}
     kept = {area: rep for area, rep in case.plan.items() if area not in cut_off}
     _, paths = nx.multi_source_dijkstra(study.graph, set(kept), weight="km")
-    return with_plan(case, {area: kept[paths[area][0]] for area in study.graph})
+    joined = {area: kept[paths[area][0]] for area in study.graph}
+    check_locks(study, case, joined, locked)
+    return with_plan(case, joined)
 
 
 def allowed_reps(study: Study, case: Case, after: dict[int, int], area: int, locked: frozenset) -> list[int]:
@@ -262,6 +287,7 @@ def tradeoff_line(study: Study, case: Case, locked: frozenset = frozenset()) -> 
 
     The example uses the saved, longer runs. A list uses the quick search, so nothing is proven yet.
     """
+    check_locks(study, case, case.plan, locked)
     city = case.city(study, locked)
     simple = simple_fixes(city, case.plan, MOST_MOVES)
     if case.is_example and not locked:
@@ -312,10 +338,11 @@ def move_table(study: Study, case: Case, after: dict[int, int]) -> pd.DataFrame:
         running[new] += potential
         what = (f"{case.reps[old]}: {before[0]} to {short_number(max(running[old], 0))}. "
                 f"{case.reps[new]}: {before[1]} to {short_number(running[new])}")
+        shared = len(case.holders[area]) > 1
         if not potential:
             waiting = [study.names[other] for other, text in when.items() if text == f"After {study.names[area]}"]
-            what = f"Links {case.reps[new]} to {waiting[0]}" if waiting else "Keeps a territory in one piece"
-        shared = sum(a == area for a, _ in case.holdings) > 1
+            what = f"Links {case.reps[new]} to {waiting[0]}" if waiting else \
+                "Gives the area one rep" if shared else "Keeps a territory in one piece"
         rows.append(
             {
                 "Area": study.names[area],
@@ -341,9 +368,8 @@ def rules_broken(study: Study, case: Case, after: dict[int, int], locked: frozen
     problems += [f"{case.reps[rep]} has no areas left." for rep in sorted(missing)]
     if not missing and furthest_from_average(after, case.clinics) > case.loose_limit + 1e-9:
         problems.append(f"A rep is more than {case.loose_limit:.0%} away from the average number of {case.things}.")
-    moved_locked = [study.names[a] for a in sorted(locked) if after[a] != case.plan[a]]
-    if moved_locked:
-        problems.append(f"Locked areas have moved: {', '.join(moved_locked)}.")
+    if moved := moved_locks(case, after, locked):
+        problems.append(f"Locked areas have moved: {', '.join(study.names[area] for area in moved)}.")
     return problems
 
 

@@ -138,7 +138,7 @@ def memo_pdf(study: Study, case: Case, after: dict[int, int], title: str, before
         maps.append(("<b>After</b> (thick outline: changes)", after, territory_totals(after, case.points), moved))
     story = [
         Paragraph(("Sales territories memo, " + made_on + ". ") + (
-            "Real Dubai clinics. Fictional company. Estimated potential, in points."
+            "Real Dubai health facilities. Fictional company. Estimated potential, in points."
             if case.is_example else "Made from your own list."), note),
         Paragraph(with_names(title), head),
         *(Paragraph(with_names(line), text) for line in before_moves),
@@ -273,7 +273,7 @@ def crm_csv(study: Study, case: Case, after: dict[int, int], uploaded: tuple[pd.
                 "Previous rep": [case.reps[case.plan[area]] for area in sorted(after)],
                 "New rep": [case.reps[after[area]] for area in sorted(after)],
                 "Potential": [round(case.points[area], 6) for area in sorted(after)],
-                "Clinics": [case.clinics[area] for area in sorted(after)],
+                "Health facilities": [case.clinics[area] for area in sorted(after)],
             }
         )
     else:

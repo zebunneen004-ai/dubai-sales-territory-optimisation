@@ -10,6 +10,7 @@ from territory.app.case import (
     MOST_MOVES, Case, allowed_reps, choose_stop, example_case, move_table, plain, prove, tidying_words, ranks, rules_broken, sampled_gaps_for,
     saved_stop, tradeoff_line,
 )
+from territory.app.locks import forget_hand_moves, pick_locks
 from territory.app.map_view import KEY, show_map
 from territory.app.upload_view import upload_view
 from territory.facts import percent
@@ -38,15 +39,15 @@ def _sampled(_study: Study, _case: Case, key: str):
     return sampled_gaps_for(_study, _case)
 
 
-def _forget_hand_moves() -> None:
-    st.session_state["hand"] = {}
-    st.session_state["better"] = {}
-
-
 def limit_words(limit: float, things: str) -> str:
     if limit < 1:
         return f"stay within {limit:.0%} of the average number of {things}"
     return f"have at most {1 + limit:.2g} times the average number of {things}"
+
+
+def _customers_moved(case: Case, after: dict[int, int]) -> float:
+    """Everyone who changes rep, compared with the list as given. Tidying up counts too."""
+    return sum(customers for *_, customers in case.changes(after))
 
 
 def headline(case: Case, after: dict[int, int]) -> str:
@@ -65,24 +66,29 @@ def headline(case: Case, after: dict[int, int]) -> str:
         return first
     areas = "1 area" if moved == 1 else f"{moved} areas"
     change = 1 - left / before
-    second = f"cuts that gap by {change:.0%}" if change >= 0 else f"makes that gap {-change:.0%} bigger"
+    team = "the gap between the team's highest and lowest rep"  # not always the two reps in the first sentence
+    second = f"cuts {team} by {change:.0%}" if change >= 0 else f"makes {team} {-change:.0%} bigger"
     return f"{first} Moving {areas} {second}."
 
 
-def _choose_moves(study: Study, case: Case):
-    """The slider and the locks. Returns the chosen plan and what we know about it."""
+def _choose_moves(study: Study, case: Case, locked: frozenset | None):
+    """The slider and the locks. Returns the chosen plan and what we know about it.
+
+    For a list the areas are locked further up, before it is tidied up. Then they are passed in here.
+    """
     left, right = st.columns([3, 2])
-    locked = frozenset(right.multiselect(
-        "Lock areas that must not change rep", sorted(study.graph, key=study.names.get),
-        format_func=study.names.get, key=f"locked-{case.key}", on_change=_forget_hand_moves,
-        placeholder="Choose areas",
-    ))
+    if locked is None:
+        locked = pick_locks(study, case, right)
+    else:
+        names = ", ".join(sorted(study.names[area] for area in locked))
+        right.caption(f"Locked: {plain(names)}. " if locked else "No areas are locked. ")
+        right.caption("You can change this above, under what we read from your file.")
     best, simple = _line(study, case, (case.key,), locked)
     stop = saved_stop() if case.is_example and not locked else choose_stop(case, [b.fix.gap for b in best])
     slider = f"moves-{case.key}"
     if slider not in st.session_state:
         st.session_state[slider] = stop
-    chosen = left.slider("Most areas to move", 0, MOST_MOVES, key=slider, on_change=_forget_hand_moves)
+    chosen = left.slider("Most areas to move", 0, MOST_MOVES, key=slider, on_change=forget_hand_moves)
     if stop == 0:
         left.caption(f"No set of up to {MOST_MOVES} moves helps much without breaking a rule.")
     elif stop < MOST_MOVES:
@@ -137,13 +143,16 @@ def _notes(case: Case, after: dict, how_sure: str, found) -> tuple[list[str], li
     average = sum(totals.values()) / len(totals)
     left = gap(territory_totals(after, case.points).values())
     moved = case.changes(after)
-    clinics = sum(customers for *_, customers in moved)
+    clinics = _customers_moved(case, after)
     above = [
         f"{{{rich}}} has {totals[rich]:,.0f} and {{{poor}}} has {totals[poor]:,.0f}. An even share would be {average:,.0f}. "
-        f"The gap between them is {gap(totals.values()):.0%} of an even share.",
+        f"The gap between the team's highest and lowest rep is {gap(totals.values()):.0%} of an even share.",
     ]
     if moved:
-        above[0] = above[0][:-1] + f", and would be {left:.0%} after these moves."
+        then = territory_totals(after, case.points)
+        high, low = max(then, key=then.get), min(then, key=then.get)
+        above[0] = above[0][:-1] + (f", and would be {left:.0%} after these moves. Then the highest is {{{high}}} "
+                                    f"with {then[high]:,.0f} and the lowest is {{{low}}} with {then[low]:,.0f}.")
         above.append(f"{clinics:,.0f} {case.things} would get a new rep, "
                      f"{clinics / sum(case.clinics.values()):.0%} of the total. {how_sure}")
     else:
@@ -159,7 +168,8 @@ def _notes(case: Case, after: dict, how_sure: str, found) -> tuple[list[str], li
             line += f"{broken_words(before, then)}."
         below.append(line + " These ranks are rough.")
     below += [
-        "Potential is an estimate from the size and type of each clinic. It is not sales." if case.is_example
+        "We have no staff data. Potential comes from the type of each health facility and size weights we chose ourselves. "
+        "It is not sales." if case.is_example
         else "The numbers are only as good as the list they came from.",
         "Before you decide: ask the reps about relationships in these areas, and settle open deals, contracts and "
         "commission. None of that is in these numbers. A fairer plan is not proven to sell more.",
@@ -255,7 +265,7 @@ def _headcount(study: Study, case: Case, after: dict) -> None:
         edited = st.data_editor(
             assumed[["label", "clinics", "visits_per_year", "reason"]], hide_index=True, width="stretch",
             disabled=["label", "clinics", "reason"], key="visits",
-            column_config={"label": "Size of clinic", "clinics": "Clinics", "reason": "Our reason",
+            column_config={"label": "Type and size", "clinics": "Health facilities", "reason": "Our reason",
                            "visits_per_year": st.column_config.NumberColumn("Visits a year (edit)", min_value=0, max_value=365, required=True)},
         )
         visits = edited["visits_per_year"].to_dict()
@@ -301,13 +311,13 @@ def _what_if(study: Study, case: Case, after: dict) -> None:
                "area the richest rep can give up, and takes areas while that shrinks the gap. The workload limit is not applied.")
 
 
-def show(study: Study, case: Case, uploaded=None) -> None:
+def show(study: Study, case: Case, locked: frozenset | None = None, uploaded=None) -> None:
     """Everything below the upload."""
     if st.session_state.get("case") != case.key:
         st.session_state["case"] = case.key
-        _forget_hand_moves()
+        forget_hand_moves()
     top = st.container()
-    answer, best, simple, locked, stop = _choose_moves(study, case)
+    answer, best, simple, locked, stop = _choose_moves(study, case, locked)
     after = {**answer.fix.plan, **st.session_state.get("hand", {})}
     by_hand = after != answer.fix.plan
     changes = case.changes(after)
@@ -316,8 +326,9 @@ def show(study: Study, case: Case, uploaded=None) -> None:
 
     with top:
         if case.is_example:
-            st.caption("Real Dubai clinics and communities. Fictional company. **Potential is our estimate** of how much a rep "
-                       "could sell. All of Dubai adds up to 1,000 points, and a bigger clinic gets more of them.")
+            st.caption("Real Dubai health facilities (clinics, pharmacies, opticians, hospitals and more) and communities. Fictional "
+                       "company. **Potential is our estimate** of how much a rep could sell. We have no staff data. It comes from "
+                       "the type of facility and size weights we chose ourselves. All of Dubai adds up to 1,000 points.")
         st.title(title.format(*map(plain, case.reps)))
 
     left, right = st.columns(2)
@@ -339,7 +350,7 @@ def show(study: Study, case: Case, uploaded=None) -> None:
     numbers[1].metric("Gap after", f"{then_gap:.0%}", change, delta_arrow="off",
                       delta_color="green" if then_gap <= now_gap else "red")
     numbers[2].metric("Areas moved", len(moved))
-    numbers[3].metric(f"{case.things.capitalize()} that change rep", f"{sum(customers for *_, customers in changes):,.0f}")
+    numbers[3].metric(f"{case.things.capitalize()} that change rep", f"{_customers_moved(case, after):,.0f}")
     st.caption("The gap is the richest rep minus the poorest, as a share of an even split. 0% would be perfectly even.")
     if tidying := tidying_words(case):
         st.info(tidying)
@@ -350,7 +361,7 @@ def show(study: Study, case: Case, uploaded=None) -> None:
         how_sure = "You changed these moves by hand, so they are not checked to be the best."
         st.info(how_sure)
         if st.button("Undo my own moves"):
-            _forget_hand_moves()
+            forget_hand_moves()
             st.rerun()
     elif allowed == 0:
         how_sure = "No moves are suggested."
@@ -388,11 +399,14 @@ def show(study: Study, case: Case, uploaded=None) -> None:
         st.dataframe(pd.DataFrame({
             "Moves": [b.moves_allowed for b in best], "Best gap": [100 * b.fix.gap for b in best],
             "How sure": ["Proven best" if b.proven else "Best found" for b in best],
-            "Simple fix": [100 * s.gap for s in simple], f"{case.things.capitalize()} moved": [b.fix.clinics_moved for b in best],
+            "Simple fix": [100 * s.gap for s in simple], f"{case.things.capitalize()} moved": [_customers_moved(case, b.fix.plan) for b in best],
         }), hide_index=True, height="content", column_config={
             "Best gap": st.column_config.NumberColumn(format="%.0f%%"),
             "Simple fix": st.column_config.NumberColumn(format="%.0f%%")})
         st.caption("The simple fix makes the single best move, again and again.")
+        if tidying:
+            st.caption(f"{case.things.capitalize()} moved compares each plan with your list as given, so it includes tidying up "
+                       f"({_customers_moved(case, case.plan):,.0f} before any other move). The number of moves leaves tidying out.")
     found = _rank_section(study, case, after)
     with download_place:
         _downloads(study, case, after, title, how_sure, found, uploaded)
@@ -415,9 +429,8 @@ def main() -> None:
     if source == EXAMPLE:
         show(study, example_case(study))
     elif ready := upload_view(study):
-        case, uploaded = ready
         st.divider()
-        show(study, case, uploaded)
+        show(study, *ready)
 
 
 if __name__ == "__main__":

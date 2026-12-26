@@ -59,7 +59,21 @@ def test_the_page_opens_on_the_example(saved):
     shown = {metric.label: metric.value for metric in app.metric}
     assert app.title[0].value == headline(CASE, tradeoff_line(STUDY, CASE)[0][saved_stop()].fix.plan).format(*CASE.reps)
     assert shown["Gap now"] == f"{saved.iloc[0].gap:.0%}" and shown["Gap after"] == f"{facts.gap:.0%}"
-    assert shown["Clinics that change rep"] == f"{facts.clinics_moved:,}"
+    assert shown["Health facilities that change rep"] == f"{facts.clinics_moved:,}"
+
+
+def test_the_headline_and_the_memo_say_whose_gap_it_is(after):
+    """63% is the gap between the highest and lowest rep in the team. After the moves the lowest is not Rep B."""
+    assert headline(CASE, after).format(*CASE.reps) == (
+        "Rep C has 2.3 times the potential of Rep B. Moving 5 areas cuts the gap between the team's highest and lowest rep by 63%.")
+    pages, text = pdf_text(CASE, after)
+    text = " ".join(text.split())
+    assert pages == 1 and "the gap between the team's highest and lowest rep by 63%" in text
+    assert "Then the highest is Rep C with 194 and the lowest is Rep E with 138." in text
+    assert "We have no staff data" in text and "health facilities would get a new rep" in text and "clinic" not in text
+    book = openpyxl.load_workbook(io.BytesIO(exports.moves_excel(STUDY, CASE, after, [headline(CASE, after), *_notes(CASE, after, "", None)[0]])))
+    notes = " ".join(str(row[0]) for row in book["Read me"].values)
+    assert "highest and lowest rep by 63%" in notes and "Health facilities" in [cell.value for cell in book["Moves"][1]]
 
 
 def test_moving_an_area_by_hand_and_undoing_it():

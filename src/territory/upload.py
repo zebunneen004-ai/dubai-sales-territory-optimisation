@@ -18,7 +18,7 @@ HINTS = {
     "rep": ("new rep", "rep", "sales rep", "representative", "owner", "salesperson", "salesman", "account manager",
             "manager", "executive", "agent", "seller", "assigned"),
     "value": ("potential", "value", "revenue", "sales", "turnover", "points", "amount", "spend"),
-    "visits": ("visits", "accounts", "clinics", "customers", "workload"),
+    "visits": ("visits", "accounts", "clinics", "facilities", "customers", "workload"),
 }
 NUMBERS = dict(zip("12345678", "FIRST SECOND THIRD FOURTH FIFTH SIXTH SEVENTH EIGHTH".split()))
 SAME_WORDS = {"INDUSTRIAL": "IND", "QUOZ": "QOUZ", "NAD": "NADD", "UM": "UMM", "SHEBA": "SHIBA", "MUHAISANAH": "MUHAISNAH", "JUMEIRAH": "JUMEIRA", "AREA": "", "AL": ""}
@@ -184,7 +184,7 @@ def names_to_check(study: Study, names: pd.Series) -> pd.DataFrame:
         found = ask.get(key) or (loose_ask.get(close[0]) if close else None)
         if key not in ask and loose_key(name) and parts:
             area, reason = max(parts, key=study.clinics.get), (
-                f"There are {len(parts)} areas with this name. This one has the most clinics" if len(parts) > 1
+                f"There are {len(parts)} areas with this name. This one has the most health facilities" if len(parts) > 1
                 else "The only area whose name starts like this")
         elif found:
             area, reason = found

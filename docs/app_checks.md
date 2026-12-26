@@ -19,6 +19,8 @@ We could make the quick rank faster by drawing fewer plans, but that would make 
 
 We changed the app after the last AI reviews and timed it again. Opening took 2.0 seconds, a hand move 0.3 to 0.9, locking 2.3, each download under 0.4, and there were still no outside requests.
 
+**Locks, after the author's review.** Checked again on 26 December 2026 in a real browser, with a list where one area has two reps and one is cut off. Locking either of them stops with an explanation and shows no plan. Locking a third area works, and it keeps its rep with zero moves and with more. Tests repeat this on 12 random lists.
+
 ## What the AI tester found
 
 This was an AI playing a busy manager. It is not a real person, and a real one still has to try the app.
