@@ -13,13 +13,13 @@ What a critical expert would say, and what went wrong along the way.
 
 ## The method
 
-- **The sample leans, and under the loose rule it can lean a lot.** The method draws some valid plans far more often than others. On three small maps with even work it landed within 3 points of a full list, which was our check. A reviewer then tried uneven work and the 85% rule, the conditions we use for Dubai. There it was up to 20 points off, and in every case we tried the sampled rank was too low. So the plan may look fairer than it is. And a rank says how a plan compares with **the plans this method draws**. It is not the share of all valid plans, and we can't say how far apart those two are for Dubai. On 80 more random maps the loose rank was nearly always too low, by up to 22 points. The strict rank was off in both directions, by up to 17. See `results.md`.
+- **The sample leans, and under the loose rule it can lean a lot.** The method draws some valid plans far more often than others. On three small maps with even work it landed within 3 points of a full list, which was our check. We then tried uneven work and the 85% rule, the conditions we use for Dubai. There it was up to 20 points off, and in every case we tried the sampled rank was too low. So the plan may look fairer than it is. And a rank says how a plan compares with **the plans this method draws**. It is not the share of all valid plans, and we can't say how far apart those two are for Dubai. On 80 more random maps the loose rank was nearly always too low, by up to 22 points. The strict rank was off in both directions, by up to 17. See `results.md`.
 - Four runs agreeing shows the sampling is stable. It does not show that it is even.
 - A small technical choice (which link to cut when splitting a territory) moves one plan's rank from 36% to 43%.
 - The number of facilities limits workload, and it also feeds potential. So sampled plans are a little more equal than they would otherwise be, which makes our plan look a little worse.
 - Workload is only the number of facilities. Travel time, visit frequency and facility size are ignored in the limits. The headcount tool uses visit frequency, but those numbers are our guesses.
 - **Half of the best plans are not proven.** From six moves up the solver ran out of its two minutes. Those are marked "best found". For our main plan we later gave it 15 minutes on six moves, and it proved that one too.
-- The first stress tests were gentle, so the moves could hardly fail them. After a review we put all the errors together and made them larger. The shares are of made-up cases, not the chance that a plan works.
+- The first stress tests were gentle, so the moves could hardly fail them. Later we put all the errors together and made them larger. The shares are of made-up cases, not the chance that a plan works.
 - The stress tests use random errors centred on our estimates. If our weights are wrong in one direction, such as hospitals mattering far less, the result can change more. The table of other estimates shows that.
 - Straight lines are used for distance. Real drives in Dubai are longer.
 - The stopping rule looks one move ahead. For our main plan the seventh and eighth moves would each still remove 7% or more of the gap. We kept the rule because it was written first, and we show those options.
@@ -51,7 +51,7 @@ The reps, their homes and the three plans are made up. We wrote down how each pl
 - Its quick rank uses 20,000 plans for each rule, where the study uses 200,000. It says how far its four runs differ. On a list with few areas it can take longer than half a minute.
 - For an uploaded list the stopping point comes from the quick search, not from a proof.
 - Only the first sheet of an Excel file is read. The app says so.
-- The feedback so far comes from AI testers. No real sales manager has used it.
+- No sales manager has used it, and nobody outside the project has reviewed it.
 
 ## What went wrong
 

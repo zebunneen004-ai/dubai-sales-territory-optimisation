@@ -20,7 +20,7 @@ There is no staff data, so the real size of each facility is not known. Potentia
 | Suggested plans that break a rule | none | 0 | Pass |
 | A "safer" plan, chosen for bad cases, beats the best plan | bad case 10% smaller, typical at most 5% larger | 0% smaller, 0% larger | Miss |
 
-### Harder small maps, added after a review
+### Harder small maps, added after the results
 
 The three small maps in the first line give every area the same work and use a 25% limit. Dubai has uneven work. These cases do too, under both of our limits. The mark is the same, 3 points.
 
@@ -63,7 +63,7 @@ Six reps. The two rule columns give the share of sampled plans with a smaller ga
 | Equal facilities | 67% | under 1% | 61% | 5 moves | 20% | 358 |
 
 - The rank depends mostly on how uneven a workload you would accept. That is the main finding.
-- The loose rule was fixed in writing before any ranking. It is generous: 79% of the plans sampled under it share out facilities less evenly than By city district. Counting only the more even ones changes the rank a lot (added after a review):
+- The loose rule was fixed in writing before any ranking. It is generous: 79% of the plans sampled under it share out facilities less evenly than By city district. Counting only the more even ones changes the rank a lot (added after the results):
 
 | Only count sampled plans where every rep is within | Less fair than | Plans left |
 | --- | ---: | ---: |
@@ -195,7 +195,7 @@ By city district, when something changes. There was no pass mark for these.
 | Large hospitals are worth half as much | 93% | 37% |
 | Small clinics and pharmacies are worth half as much | 90% | 32% |
 
-All three kinds of error on top of each other, added after a review, so with no pass mark:
+All three kinds of error on top of each other, added after the results, so with no pass mark:
 
 | Plan | All three errors at once | Today, typical | After, typical | After, bad case | Fairer than today |
 | --- | --- | ---: | ---: | ---: | ---: |

@@ -47,15 +47,15 @@ Written before any of them was scored.
 | 21 | One solver thread for each problem, several problems side by side | One thread gives repeatable steps. Answers marked "best found" can still differ on a slower computer, because time runs out |
 | 22 | Travel is the average straight line from a rep's home to their clinics, shown beside the gap | The plan said not to mix them into one score. A manager can weigh them |
 
-## After the stage 1 review
+## After checking stage 1
 
-An AI reviewer that had not written the code looked for faults. What changed is in `limits.md`. What did not:
+A second pass looked for faults. What changed is in `limits.md`. What did not:
 
 | # | Decision | Reason |
 |---|---|---|
 | 23 | Keep the sampling method, and say plainly what its lean means | Changing the method after seeing the results is not allowed, and no simple method draws all valid plans evenly on a map this size |
 | 24 | Keep the pass for the first three small maps, and add the harder maps beside it as a miss | The pass was real for the check as written. The new check is labelled as added later |
-| 25 | Our 2,000 random 12-area maps give 58% wins with three moves. The project plan, written before this code, quoted 68% | The random numbers are drawn differently (we use whole numbers from 1 to 9). A separate full listing by the reviewer gave 58.5% |
+| 25 | Our 2,000 random 12-area maps give 58% wins with three moves. The project plan, written before this code, quoted 68% | The random numbers are drawn differently (we use whole numbers from 1 to 9). A separate full listing gave 58.5% |
 | 26 | The run-to-run mark of 2 points says little for ranks near 0% or 100% | Only Nearest rep really tests it. We left the mark as written |
 
 ## Stage 3
@@ -80,12 +80,12 @@ An AI reviewer that had not written the code looked for faults. What changed is 
 | 37 | Names that start with = + - or @ get a ' in the CSV | Otherwise Excel could run them as a formula |
 | 38 | The visit counts, 8 visits a day and 200 days a year are our guesses | We have no source for them, so they are labelled and can be edited |
 | 39 | Ship the DejaVu Sans font | So Arabic rep names print correctly in the PDF. Its licence allows it |
-| 40 | An everyday area name is read without asking only if at least 5 clinics mention it and over 70% of them are in one area. Otherwise the app asks | A wrong guess in silence gave a wrong memo in the AI tester's run |
+| 40 | An everyday area name is read without asking only if at least 5 clinics mention it and over 70% of them are in one area. Otherwise the app asks | A wrong guess in silence gave a wrong memo in the first-time run |
 | 41 | The app says "don't use the result" when over 5% of the total is left out or a rep is missing | Our own choice of line. The memo states what was left out, even below it |
 | 42 | For uploaded lists, the stopping rule starts from the first number of moves that helps by 5% | Sometimes no single move is allowed but two together are. The study's results use the original rule |
 | 43 | A dead end while drawing the first random plan is tried again, up to 25 times | It stopped one harder test map. All 24 Dubai runs came out identical before and after |
 
-## After the last AI reviews
+## After the last checks
 
 | # | Decision | Reason |
 |---|---|---|
@@ -93,7 +93,7 @@ An AI reviewer that had not written the code looked for faults. What changed is 
 | 45 | The app works with one rep per area, and counts every customer that this moves | The methods need it. Hiding the cost would be dishonest |
 | 46 | If the usual stopping point does not beat the list as given, the slider starts at the first number of moves that does | Otherwise it would open on a plan worse than today's |
 | 47 | A number like 1,5 stops the upload | It could be 1.5 or 15, and the wrong choice turned the answer around |
-| 48 | Harder tests asked for by the reviews are in `review_checks.py` with no pass marks | We had already seen the results, so a pass mark would mean nothing |
+| 48 | Harder tests added after the last checks are in `review_checks.py` with no pass marks | We had already seen the results, so a pass mark would mean nothing |
 | 49 | Keep the stopping rule, the 85% rule and all pass marks | Changing them after seeing the results is not allowed. We show what other choices would give |
 
 ## Fixes and additions after the author's own review
@@ -110,3 +110,6 @@ From here on we say "health facilities" for counts that include pharmacies, opti
 | 55 | Lead with "equal numbers aren't enough", and put the 1% and 96% ranks below it | It answers a question managers ask, and it leans less on our choice of workload rule. It is labelled as added after the results |
 | 56 | Call the five moves "Recommended five-move plan", not "Fewest moves (within 85%)" | Today's plan already meets the 85% limit with no moves. Five comes from the stopping rule written down first |
 | 57 | Say plainly that git also holds the community boundaries. This corrects entry 9 | Entry 9 and the data report spoke only of counts, but the maps need the shapes. The terms of use must cover both |
+| 58 | The live demo is one web page with the ready example. Your own list needs the full app | A page opens at once on any device and needs no server. A hosted app would receive people's customer lists |
+| 59 | The demo uses the saved moves and only adds up territories in the browser | The solver's answers can't drift from the study. A test compares the page's sums and rules with the Python code |
+| 60 | No single facility is named anywhere | The study needs counts only |

@@ -59,7 +59,7 @@ def check_small_map(name: str, seeds: tuple[int, ...], steps: int) -> dict:
     return compare(name, city, reps, limit, plans, seeds, steps)
 
 
-# Added after a review pointed out that the maps above are easier than Dubai.
+# Added after the results, because the maps above are easier than Dubai.
 # Here the work is uneven, under both of the limits we use for Dubai.
 HARD_MAPS = [
     (rows, 4, seed, limit)

@@ -197,7 +197,7 @@ def test_the_saved_stop_is_the_one_in_the_results():
 
 
 def test_a_list_with_a_big_hole_says_so_on_the_screen_and_in_the_memo():
-    """An AI tester got a confident wrong answer from a list where most rows were left out."""
+    """A first-time run got a confident wrong answer from a list where most rows were left out."""
     rows = "Area,Account Manager,Yearly Sales\nKarama,Omar Said,100\nMirdif,Fatima Hassan,50\nAtlantis,Priya Nair,500\n"
     app = AppTest.from_file(MAIN, default_timeout=60).run()
     app.segmented_control[0].set_value("My own list").run()
@@ -241,7 +241,7 @@ Al Safa First,Zed,40
 
 
 def test_today_is_the_list_as_given_and_every_customer_who_changes_rep_is_counted():
-    """A reviewer's list was tidied up in silence, and the app then called a worse plan fairer."""
+    """A realistic list was tidied up in silence, and the app then called a worse plan fairer."""
     table, found = uploaded(MESSY.encode())
     case = join_pieces(STUDY, uploaded_case(found))
     assert sum(case.totals.values()) == 670

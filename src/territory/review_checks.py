@@ -1,4 +1,4 @@
-"""Extra checks added after the AI reviews. They have no pass marks, because we had already seen the results.
+"""Extra, harder checks added after the results. They have no pass marks, because we had already seen the results.
 
 Run it with:  python -m territory.review_checks   (after python -m territory.stress, about 20 minutes)
 """

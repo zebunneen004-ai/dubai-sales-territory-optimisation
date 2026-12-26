@@ -4,7 +4,7 @@ The pass marks are in `test_plan.md`, stage 4, and were written before the app. 
 
 | Check | Pass mark | Result | |
 |---|---|---|---|
-| From opening the app to a downloaded memo, no help | An AI tester does it with no hints | Did it on the ready example, in one click after reading the page | Pass, but see below |
+| From opening the app to a downloaded memo, no help | A simulated first-time user does it with no hints | Did it on the ready example, in one click after reading the page | Pass, but see below |
 | Numbers on the ready example | Identical to the Python results | Identical for 0 to 10 moves | Pass |
 | Opening the example | 3 seconds | 2.9 seconds the first time, 0.5 after that | Pass, only just |
 | Moving an area by hand | 1 second | 0.5 to 0.97 seconds | Pass, only just |
@@ -17,15 +17,15 @@ The pass marks are in `test_plan.md`, stage 4, and were written before the app. 
 
 We could make the quick rank faster by drawing fewer plans, but that would make it rougher just to pass. The app says "about half a minute" instead.
 
-We changed the app after the last AI reviews and timed it again. Opening took 2.0 seconds, a hand move 0.3 to 0.9, locking 2.3, each download under 0.4, and there were still no outside requests.
+We changed the app after the last checks and timed it again. Opening took 2.0 seconds, a hand move 0.3 to 0.9, locking 2.3, each download under 0.4, and there were still no outside requests.
 
 **Locks, after the author's review.** Checked again on 26 December 2026 in a real browser, with a list where one area has two reps and one is cut off. Locking either of them stops with an explanation and shows no plan. Locking a third area works, and it keeps its rep with zero moves and with more. Tests repeat this on 12 random lists.
 
-## What the AI tester found
+## What the first-time run found
 
-This was an AI playing a busy manager. It is not a real person, and a real one still has to try the app.
+This was a simulated run as a busy manager, not a real person. A real one still has to try the app.
 
-On its own made-up list of 41 customers it got a memo, but **the memo was wrong**. The app did not know 21 everyday names such as Deira, Al Barsha and DIFC, left out 29 rows, and still gave a confident answer in green. One rep had vanished and the memo did not say so. The 12 bad files we had planned did not catch this, because each was bad in only one way.
+On a made-up list of 41 customers it produced a memo, but **the memo was wrong**. The app did not know 21 everyday names such as Deira, Al Barsha and DIFC, left out 29 rows, and still gave a confident answer in green. One rep had vanished and the memo did not say so. The 12 bad files we had planned did not catch this, because each was bad in only one way.
 
 | What was wrong | What we did |
 |---|---|

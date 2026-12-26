@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Dubai Territory Fairness: live demo</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --plane: #f9f9f9; --card: #ffffff; --ink: #191919; --soft: #5f5f5f; --line: #e2e2e2; --accent: #1f6fcc; --on: #ffffff;
+  --low2: #dc5c5d; --low1: #f4b3b3; --mid: #dedede; --high1: #9dc8f7; --high2: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --plane: #0f0f0f; --card: #191919; --ink: #efefef; --soft: #a8a8a8; --line: #333333; --accent: #6cb0f5; --on: #0f0f0f;
+    --low2: #d9595b; --low1: #7a3a3b; --mid: #4a4a4a; --high1: #1f5793; --high2: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1160px; margin: 0 auto; padding: 20px 20px 56px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; font-size: 15px; }
+header strong { font-size: 16px; } header nav { display: flex; gap: 18px; } a { color: var(--accent); }
+h1 { font-size: clamp(24px, 3.6vw, 36px); line-height: 1.18; letter-spacing: -.02em; margin: 26px 0 10px; max-width: 24em; min-height: 2.36em; }
+h2 { font-size: 20px; line-height: 1.25; margin: 0 0 8px; } h3 { font-size: 16px; margin: 0 0 8px; }
+p { margin: 6px 0; max-width: 46em; } .soft { color: var(--soft); font-size: 14.5px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.control { margin: 20px 0 16px; display: grid; gap: 4px; }
+.control label { font-weight: 600; } input[type=range] { width: 100%; height: 32px; accent-color: var(--accent); margin: 0; cursor: pointer; }
+.figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 16px 0; }
+.figures b { display: block; font-size: 27px; line-height: 1.25; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; align-items: start; }
+svg { display: block; width: 100%; height: auto; } svg.hidden { position: absolute; width: 0; height: 0; }
+.low2 { fill: var(--low2); } .low1 { fill: var(--low1); } .mid { fill: var(--mid); } .high1 { fill: var(--high1); } .high2 { fill: var(--high2); }
+.map use { stroke: var(--card); stroke-width: .6; } #after [data-area] { cursor: pointer; } #after [data-area]:hover { opacity: .75; }
+.map .border { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; pointer-events: none; }
+.map use.moved, .map use.picked { fill: none; stroke: var(--ink); stroke-width: 3.6; pointer-events: none; }
+.map use.picked { stroke-dasharray: 4 3; stroke-width: 3; }
+.tag { pointer-events: none; } .tag rect { fill: var(--card); stroke: var(--ink); } .tag text { fill: var(--ink); font-size: 13.5px; text-anchor: middle; } .strong { font-weight: 700; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--soft); font-size: 14px; }
+.key i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); } th { color: var(--soft); font-size: 14px; font-weight: 600; }
+.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } td:first-child { white-space: nowrap; } #list td:first-child { white-space: normal; }
+.pair { white-space: nowrap; } .bars { width: 45%; } .track { position: relative; display: grid; gap: 3px; } .track i { display: block; height: 7px; border-radius: 0 4px 4px 0; }
+.was { background: var(--soft); opacity: .45; } .will { background: var(--accent); } .track b { position: absolute; top: -3px; bottom: -3px; border-left: 2px dotted var(--ink); }
+select, button { font: inherit; min-height: 42px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 6px 12px; }
+select { width: 100%; } button { cursor: pointer; } button.main { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; } :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--plane); padding: 7px 11px; border-radius: 8px; font-size: 14px; line-height: 1.35; opacity: 0; max-width: 240px; z-index: 5; } #tip b { display: block; }
+@media (max-width: 760px) {
+  main { padding: 16px 14px 48px; } .figures { grid-template-columns: 1fr 1fr; gap: 10px; } .figures b { font-size: 23px; } .card { padding: 13px; }
+  .two { grid-template-columns: minmax(0, 1fr); } .first { order: -1; } h1 { min-height: 4.72em; margin-top: 18px; } .bars { width: 28%; }
+}
+</style>
+</head>
+<body>
+$map_definitions
+<main>
+<header><strong>Dubai Territory Fairness</strong><nav><a href="index.html">All results</a><a href="https://github.com/zebunneen004-ai/dubai-territory-fairness">Code</a></nav></header>
+<h1 id="headline" aria-live="polite"></h1>
+<p class="soft">Real Dubai health facilities and communities. The company, its six reps and their plan are made up. <strong>Potential is an estimate</strong> from the type of facility and size weights that are my assumptions. There is no staff data, and it is not sales. All of Dubai is 1,000 points.</p>
+
+<section class="control card">
+<label for="moves">Areas to move: <span id="count"></span></label>
+<input type="range" id="moves" min="0" max="10" step="1">
+<p class="soft">Two rules always hold: each territory stays in one piece, and no rep is more than 85% from the average number of facilities. Five is where a rule written before the results says to stop.</p>
+<div><button type="button" id="reset" hidden>Back to the recommended plan</button></div>
+</section>
+
+<section class="figures" aria-label="Main numbers">
+<div class="card"><span class="soft">Gap, highest to lowest rep</span><b id="gap"></b><span class="soft" id="gapnote"></span></div>
+<div class="card"><span class="soft">Facilities that change rep</span><b id="moved"></b><span class="soft" id="movednote"></span></div>
+<div class="card"><span class="soft">Furthest rep from average, by facilities</span><b id="far"></b><span class="soft" id="farnote"></span></div>
+<div class="card"><span class="soft">How sure is it?</span><b id="sure"></b><span class="soft" id="surenote"></span></div>
+</section>
+
+<section class="two">
+<div class="card"><h3>Today</h3><svg id="now" class="map" role="img" aria-label="Map of today's six territories"></svg></div>
+<div class="card first"><h3>After the moves</h3><svg id="after" class="map" role="img" aria-label="Map of the six territories after the moves"></svg></div>
+</section>
+<div class="key"><span><i class="low2" style="background:var(--low2)"></i>over 25% below average</span><span><i style="background:var(--low1)"></i>below</span><span><i style="background:var(--mid)"></i>about average</span><span><i style="background:var(--high1)"></i>above</span><span><i style="background:var(--high2)"></i>over 25% above</span></div>
+<p class="soft">Each label is a rep and their potential. Thick outlines mark the areas that moved. Desert areas and Hatta are outside the picture.</p>
+
+<section class="two">
+<div class="card"><h2>Try your own move</h2><label class="soft" for="area">Area</label><select id="area"></select><div id="choose" aria-live="polite"></div></div>
+<div class="card"><h2>Each rep, today and after</h2><div class="scroll"><table><thead><tr><th>Rep</th><th>Potential</th><th class="n">Points</th><th class="n">Facilities</th></tr></thead><tbody id="reps"></tbody></table></div><p class="soft">Grey is today, blue is after. The dotted line is an even share.</p></div>
+</section>
+<section class="card"><h2>The changes</h2><p id="none" class="soft">Nothing moves.</p><div class="scroll" id="list"><table><tbody id="changes"></tbody></table></div></section>
+
+<p class="soft" style="margin-top:20px">This demo runs in your browser and sends nothing out. The full app also reads your own list, locks areas, sets targets and downloads a memo. It runs on your computer: see the <a href="https://github.com/zebunneen004-ai/dubai-territory-fairness#run-the-full-app">instructions</a>. A fairer plan is not proof of more sales. Facilities: Dubai Health Authority. Communities: Dubai Municipality. Neither had a part in this project.</p>
+</main>
+<div id="tip" role="status"></div>
+<script type="application/json" id="data">$data</script>
+<script>
+$rules
+$screen
+</script>
+</body>
+</html>

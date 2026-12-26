@@ -128,7 +128,7 @@ def limit_rows(f: dict) -> list[list]:
 
 
 def hard_map_rows(f: dict) -> list[list]:
-    """The harder small maps, added after a review."""
+    """The harder small maps, added after the results."""
     return [
         [m["map"], f"{m['limit']:.0%}", f"{m['plans']:,}", f"{m['exact']:.0%}", f"{m['sampled']:.0%}", f"{round(m['difference'] * 100):+d}".replace("+0", "0")]
         for m in f["checks"]["hard_maps_added_after_review"]
@@ -246,7 +246,7 @@ ALL_ERRORS_HEADER = ["Plan", "All three errors at once", "Today, typical", "Afte
 
 
 def all_errors_rows(f: dict) -> list[list]:
-    """Clinic, district and type errors on top of each other. Added after a review."""
+    """Clinic, district and type errors on top of each other. Added after the results."""
     return [
         [PLAN_NAMES[row["plan"]], f"{row['error']:.0%} each", *(f"{row[k]:.0%}" for k in (
             "today_typical", "after_typical", "after_bad_case")), percent(row["fairer_than_today"])]
@@ -258,7 +258,7 @@ CURVE_HEADER = ["Only count sampled plans where every rep is within", "Less fair
 
 
 def curve_rows(f: dict) -> list[list]:
-    """The lead plan's rank as we stop counting very uneven plans. Added after a review."""
+    """The lead plan's rank as we stop counting very uneven plans. Added after the results."""
     return [[f"{p['cap']:.0%} of the average", percent(p["rank"]), f"{p['plans']:,}"]
             for p in f["reviews"]["rank_by_unevenness"]["curve"]]
 
@@ -267,7 +267,7 @@ RANDOM_HEADER = ["Rule", "Random maps", "Sampled rank too low in", "Off by more 
 
 
 def random_map_rows(f: dict) -> list[list]:
-    """How far sampled ranks are from the truth on small maps. Added after a review."""
+    """How far sampled ranks are from the truth on small maps. Added after the results."""
     return [[f"{r['limit']:.0%}", r["maps"], f"{r['too_low']:.0%}", f"{r['missed_3_points']:.0%}",
              f"{r['typical_miss'] * 100:.1f} points", f"{r['worst_miss'] * 100:.0f} points"]
             for r in f["reviews"]["random_small_maps"]]

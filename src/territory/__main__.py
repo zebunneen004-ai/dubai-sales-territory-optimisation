@@ -39,7 +39,7 @@ def rebuild(reuse: bool) -> None:
     step("Suggested moves", suggest.main)
     step("What each extra move buys", tradeoff.main)
     step("What if we are wrong, or something changes", stress.main)
-    step("Extra checks asked for by the reviews", review_checks.main)
+    step("Harder checks added after the results", review_checks.main)
     step("Checks added after the results: strict workload and equal numbers", added_checks.main)
     step("Everything again with separate code", separate_check)
     step("Page, memo and results", report.main)

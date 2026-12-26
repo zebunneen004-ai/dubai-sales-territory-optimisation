@@ -13,6 +13,7 @@ from territory.charts import (
 )
 from territory.estimate import VERSIONS
 from territory.facts import LEAD_PLAN, LOOSE, STRICT, at_least, collect, count_word, percent, tradeoff_rows
+from territory.live_page import live_page
 from territory.paths import RESULTS, ROOT
 from territory.plans import PLAN_NAMES
 from territory.suggest import rep_name
@@ -50,6 +51,7 @@ from territory.tables import (
 
 TEMPLATE = Path(__file__).parent / "templates" / "page.html"
 PAGE = ROOT / "docs" / "index.html"
+LIVE = ROOT / "docs" / "app.html"
 PICTURE = ROOT / "docs" / "maps.svg"
 MEMO = ROOT / "docs" / "memo.md"
 WRITE_UP = ROOT / "docs" / "results.md"
@@ -333,14 +335,14 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 {html_table(STRESS_HEADER, stress_rows(f), {1, 2, 3, 4})}
 <p class="soft">Each cell is the gap over 1,000 made-up versions of the truth. A bad case is one that only 1 in 10 versions goes above.</p>
 {html_table(ALL_ERRORS_HEADER, all_errors_rows(f), {2, 3, 4, 5})}
-<p class="soft">Added after a review, so it has no pass mark. The single errors above were too gentle a test.</p>
+<p class="soft">Added after the results, so it has no pass mark. The single errors above were too gentle a test.</p>
 {html_table(EVENT_HEADER, event_rows(f), {1, 2})}
 <p class="soft">The gap after each event. When a rep leaves, the neighbours share the areas, poorest rep first.</p>
 </details>
 <details><summary>The checks, set before the results</summary>
 {html_table(["Check", "Pass mark", "Result", ""], check_rows(f), set())}
 <p><strong>Two misses.</strong> The "safer" plan was the same plan, so it could not be better. We had guessed it would miss. And for up to three moves, checking every combination was meant to beat repeating the single best move by 10%. It managed {f['simple_test']['average_improvement']:.1%}. The simple fix is usually as good, but it can get stuck: for Nearest rep, the full search left a gap {one_case:.0%} smaller.</p>
-<h3>Harder small maps, added after a review</h3>
+<h3>Harder small maps, added after the results</h3>
 <p>The three small maps above are easier than Dubai. So we added {len(hard)} cases with uneven work, under both rules. <strong>{hard_misses} of the {len(hard)} missed the 3-point mark.</strong> The method is stable, but it does not draw all valid plans equally often.</p>
 {html_table(HARD_HEADER, hard_map_rows(f), {1, 2, 3, 4, 5})}
 <p>Then we made random small maps, each with a plan picked at random.</p>
@@ -356,7 +358,7 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 </details>
 <details><summary>Does it change with the workload rule, or the number of reps?</summary>
 {html_table(CURVE_HEADER, curve_rows(f), {1, 2})}
-<p class="soft">By city district, using the plans sampled under the loose rule. Added after a review.</p>
+<p class="soft">By city district, using the plans sampled under the loose rule. Added after the results.</p>
 {html_table(["Workload rule", *names], limit_rows(f), {1, 2, 3})}
 <p class="soft">* This plan breaks that rule itself, so the rank only says how it compares with stricter plans.</p>
 {html_table(["Reps", "Plan", "Gap", "Less fair than (gap)", "Less fair than (spread)", ""], team_rows(f), {0, 2, 3, 4})}
@@ -429,7 +431,7 @@ Real health facilities and communities. Estimated potential. Made-up company. Lo
 
 {markdown_table(["Check", "Pass mark", "Result", ""], check_rows(f), set())}
 
-### Harder small maps, added after a review
+### Harder small maps, added after the results
 
 The three small maps in the first line give every area the same work and use a 25% limit. Dubai has uneven work. These cases do too, under both of our limits. The mark is the same, 3 points.
 
@@ -452,7 +454,7 @@ Six reps. The two rule columns give the share of sampled plans with a smaller ga
 {markdown_table(PLAN_HEADER, plan_rows(f), {1, 2, 3, 4, 5, 6})}
 
 - The rank depends mostly on how uneven a workload you would accept. That is the main finding.
-- The loose rule was fixed in writing before any ranking. It is generous: {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of the plans sampled under it share out facilities less evenly than By city district. Counting only the more even ones changes the rank a lot (added after a review):
+- The loose rule was fixed in writing before any ranking. It is generous: {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of the plans sampled under it share out facilities less evenly than By city district. Counting only the more even ones changes the rank a lot (added after the results):
 
 {markdown_table(CURVE_HEADER, curve_rows(f), {1, 2})}
 
@@ -513,7 +515,7 @@ By city district, when something changes. There was no pass mark for these.
 
 {markdown_table(EVENT_HEADER, event_rows(f), {1, 2})}
 
-All three kinds of error on top of each other, added after a review, so with no pass mark:
+All three kinds of error on top of each other, added after the results, so with no pass mark:
 
 {markdown_table(ALL_ERRORS_HEADER, all_errors_rows(f), {2, 3, 4, 5})}
 
@@ -558,9 +560,10 @@ def main() -> None:
         map_definitions=map_definitions(f["study"]), body=page_body(f)
     )
     PAGE.write_text(page, encoding="utf-8")
+    LIVE.write_text(live_page(f), encoding="utf-8")
     MEMO.write_text(memo_text(f), encoding="utf-8")
     WRITE_UP.write_text(results_text(f), encoding="utf-8")
-    print(f"Wrote {PAGE.relative_to(ROOT)} ({len(page) // 1024} KB), docs/maps.svg, {MEMO.relative_to(ROOT)} and {WRITE_UP.relative_to(ROOT)}.")
+    print(f"Wrote {PAGE.relative_to(ROOT)} ({len(page) // 1024} KB), docs/app.html, docs/maps.svg, {MEMO.relative_to(ROOT)} and {WRITE_UP.relative_to(ROOT)}.")
 
 
 if __name__ == "__main__":
