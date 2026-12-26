@@ -8,7 +8,7 @@ In this example Rep C has 2.3 times the potential of Rep B. **Moving five areas 
 
 **Read this first.** There is no staff data, so the real size of each facility is not known. Potential comes from the type of facility and size weights that are my assumptions. It is not sales.
 
-[One-page memo](docs/memo.md) · [All results](docs/results.md) · [Limits](docs/limits.md) · [AI reviews](docs/ai_reviews.md) · [Results page](docs/index.html) (download it and open it in a browser)
+[One-page memo](docs/memo.md) · [All results](docs/results.md) · [Limits](docs/limits.md) · [Results page](docs/index.html) (download it and open it in a browser)
 
 | | |
 |---|---|
