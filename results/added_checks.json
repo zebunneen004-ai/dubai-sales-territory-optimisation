@@ -1,0 +1,85 @@
+{
+  "added_after_the_results": true,
+  "equal_numbers": {
+    "limit": 0.15,
+    "plans": 200000,
+    "facilities": {
+      "typical_gap": 0.2350597609561753,
+      "runs_apart": 0.0013280212483399723
+    },
+    "potential": {
+      "main": {
+        "typical_gap": 0.5287061486231611,
+        "runs_apart": 0.006337231233496832
+      },
+      "equal": {
+        "typical_gap": 0.23505976095617542,
+        "runs_apart": 0.00132802124834
+      },
+      "bigger_gap": {
+        "typical_gap": 0.8239996407239412,
+        "runs_apart": 0.010104639152108463
+      },
+      "no_big_hospitals": {
+        "typical_gap": 0.49621043245653157,
+        "runs_apart": 0.004814979937583619
+      },
+      "capped": {
+        "typical_gap": 0.4671447781264007,
+        "runs_apart": 0.003227252353204868
+      },
+      "with_aex": {
+        "typical_gap": 0.5216737659734403,
+        "runs_apart": 0.005825607617138684
+      }
+    }
+  },
+  "strict_workload": {
+    "limit": 0.25,
+    "one_move_fewer": {
+      "moves": 6,
+      "possible": false
+    },
+    "options": [
+      {
+        "moves_allowed": 7,
+        "gap": 0.33994718973972055,
+        "areas_moved": 7,
+        "clinics_moved": 402,
+        "furthest_from_average_clinics": 0.2456839309428951,
+        "less_fair_than_strict": 0.05367,
+        "cut": {
+          "main": 0.6279415407480807,
+          "equal": 0.541087231352718,
+          "bigger_gap": 0.367394994797656,
+          "no_big_hospitals": 0.5355636772561154,
+          "capped": 0.5432679015758914,
+          "with_aex": 0.6151837718417359
+        },
+        "moves": "321>3; 362>1; 366>1; 372>1; 373>1; 673>1; 681>1",
+        "lowest_possible": 0.2863070539418946,
+        "proven": false
+      },
+      {
+        "moves_allowed": 8,
+        "gap": 0.2740852508487364,
+        "areas_moved": 8,
+        "clinics_moved": 448,
+        "furthest_from_average_clinics": 0.2456839309428951,
+        "less_fair_than_strict": 0.02074,
+        "cut": {
+          "main": 0.7000247708694576,
+          "equal": 0.541087231352718,
+          "bigger_gap": 0.44083018454630074,
+          "no_big_hospitals": 0.5920719707618779,
+          "capped": 0.6154271495714678,
+          "with_aex": 0.7015464952801773
+        },
+        "moves": "321>3; 352>4; 362>1; 366>1; 372>1; 373>1; 673>1; 681>1",
+        "lowest_possible": 0.17223689173896628,
+        "proven": false
+      }
+    ],
+    "seconds_allowed": 600
+  }
+}

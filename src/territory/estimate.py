@@ -10,11 +10,11 @@ MAIN = "main"
 WITH_AEX = "with_aex"
 VERSIONS = {
     MAIN: "Main weights",
-    "equal": "Every clinic the same (side check)",
+    "equal": "Every facility the same (side check)",
     "bigger_gap": "Much bigger gap between small and large",
     "no_big_hospitals": "Hospitals over 100 beds left out",
-    "capped": "No clinic above a small hospital",
-    WITH_AEX: "Clinics with the unexplained status added",
+    "capped": "No facility above a small hospital",
+    WITH_AEX: "Facilities with the unexplained status added",
 }
 
 

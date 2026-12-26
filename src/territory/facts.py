@@ -60,6 +60,24 @@ def tradeoff_rows(table: pd.DataFrame, plan: str, method: str = "best") -> pd.Da
     return table.query("plan == @plan and method == @method and clinic_limit == ''")
 
 
+def other_versions(values: dict) -> list:
+    """The values for the other weights. Leaves out our own weights and the side check where all facilities count the same."""
+    return [value for version, value in values.items() if version not in ("main", "equal")]
+
+
+def even_numbers(found: dict) -> dict:
+    """The typical gaps when facilities are shared out evenly, in number and in potential."""
+    others = other_versions({version: row["typical_gap"] for version, row in found["potential"].items()})
+    return {
+        "limit": found["limit"],
+        "plans": found["plans"],
+        "number_gap": found["facilities"]["typical_gap"],
+        "potential_gap": found["potential"]["main"]["typical_gap"],
+        "least": min(others),
+        "most": max(others),
+    }
+
+
 def collect() -> dict:
     """Everything the page, the memo and the results write-up quote."""
     study: Study = load_study()
@@ -67,6 +85,7 @@ def collect() -> dict:
     tradeoff = read_tradeoff()
     tradeoff_checks = read_json("tradeoff_checks.json")
     separate = read_json("separate_sampling.json")
+    added = read_json("added_checks.json")
 
     lead = study.plans[f"{LEAD_PLAN}-6"]
     line = tradeoff_rows(tradeoff, LEAD_PLAN)
@@ -104,6 +123,9 @@ def collect() -> dict:
         "totals": totals,
         "richest": richest,
         "poorest": poorest,
+        "after_totals": after_totals,
+        "after_richest": max(after_totals, key=after_totals.get),
+        "after_poorest": min(after_totals, key=after_totals.get),
         "times": totals[richest] / totals[poorest],
         "after_times": max(after_totals.values()) / min(after_totals.values()),
         "gap": float(today["gap"]),
@@ -119,6 +141,9 @@ def collect() -> dict:
         "strict_bigger_gap": float(rank_of(ranking, LEAD_PLAN, STRICT, "bigger_gap")["less_fair_than"]),
         "separate_difference": max(abs(r["published"] - r["separate_code"]) for r in separate),
         "reviews": read_json("review_checks.json"),
+        "even": even_numbers(added["equal_numbers"]),
+        "strict_option": added["strict_workload"],
+        "five_strict": float(chosen["less_fair_than_strict"]),
         "better_few": float(better[few].mean()),
         "better_many": float(better[~few].mean()),
         "better_at_stop": 1 - float(chosen["gap"]) / float(tradeoff_rows(tradeoff, LEAD_PLAN, "simple").iloc[len(change)]["gap"]),

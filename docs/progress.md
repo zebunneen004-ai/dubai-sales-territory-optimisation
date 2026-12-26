@@ -11,6 +11,8 @@ Short on purpose. Pass marks are in `test_plan.md`, choices in `decisions.md`, r
 - Four AI reviews of the whole project, findings fixed, see `ai_reviews.md`.
 - Rebuilt from a clean copy and the raw files in 50 minutes. Every plan, gap and rank came out the same. Only how low the solver could rule out gaps differed a little, because it stops on time.
 
+- After the author's review: locks now hold for the list as given, the 63% is described correctly, "health facilities" instead of "clinics", and two checks added after the results (`results/added_checks.json`).
+
 ## Next
 
 - The author decides whether to merge and publish.

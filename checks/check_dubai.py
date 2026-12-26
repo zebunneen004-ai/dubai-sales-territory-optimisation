@@ -304,7 +304,38 @@ def check_stress() -> None:
     print(f"matches  {count} events, and typical gaps with wrong estimates within {furthest * 100:.1f} points")
 
 
+def strict_options() -> list[dict]:
+    """The plans that keep every rep within 25%. Their gaps are recalculated in check_added."""
+    return json.loads((ROOT / "results/added_checks.json").read_text(encoding="utf-8"))["strict_workload"]["options"]
+
+
+def check_added() -> None:
+    """The strict workload options, added after the results: every rule and number from the saved moves alone."""
+    points, clinics, near = city()
+    today = plans()["district-6"]
+    found = json.loads((ROOT / "results/added_checks.json").read_text(encoding="utf-8"))["strict_workload"]
+    assert found["one_move_fewer"] == {"moves": found["options"][0]["moves_allowed"] - 1, "possible": False}
+    for option in found["options"]:
+        after = dict(today)
+        for move in option["moves"].split("; "):
+            area, rep = move.split(">")
+            after[int(area)] = "ABCDEF"[int(rep)]
+        moved = [area for area in today if today[area] != after[area]]
+        assert follows_rules(after, clinics, near, 0.25) and len(moved) == option["areas_moved"] == option["moves_allowed"]
+        assert sum(clinics[a] for a in moved) == option["clinics_moved"] and close(gap(after, points), option["gap"])
+        assert option["lowest_possible"] <= option["gap"] + 1e-6
+        for version, cut in option["cut"].items():
+            other = city(version)[0]
+            assert close(1 - gap(after, other) / gap(today, other), cut), (version, cut)
+        work = totals(after, clinics)
+        furthest = max(abs(w * REPS / sum(work.values()) - 1) for w in work.values())
+        assert close(furthest, option["furthest_from_average_clinics"])
+    print(f"matches  every rule and number for {len(found['options'])} plans that keep every rep within 25%")
+
+
 CAPS = (0.75, 0.65, 0.55, 0.45)
+EVEN = 0.15  # the workload rule for the equal-numbers check
+EVEN_VERSIONS = ("equal", "main", "bigger_gap", "no_big_hospitals", "capped", "with_aex")
 
 
 def own_recom(task: tuple[int, str, float]) -> dict:
@@ -322,6 +353,7 @@ def own_recom(task: tuple[int, str, float]) -> dict:
     average = sum(clinics.values()) / REPS
     low, high = average * (1 - limit), average * (1 + limit)
     own = {name: gap(plans()[f"{name}-{REPS}"], points) for name in ("district", "nearest", "equal")}
+    own |= {f"{option['moves_allowed']} strict moves": option["gap"] for option in strict_options()}
 
     def cut(areas: list, low_a: float, high_a: float, low_b: float, high_b: float):
         """Draw random trees until one has a link that splits the work acceptably."""
@@ -382,6 +414,8 @@ def own_recom(task: tuple[int, str, float]) -> dict:
     label.update(dict.fromkeys(left, REPS - 1))
 
     fairer = Counter()
+    others = {version: city(version)[0] for version in EVEN_VERSIONS} if limit == EVEN else {}
+    even = defaultdict(list)
     for _ in range(STEPS):
         pairs = sorted({tuple(sorted((label[a], label[b]))) for a in near for b in near[a] if label[a] != label[b]})
         one, two = dice.choice(pairs)
@@ -392,11 +426,15 @@ def own_recom(task: tuple[int, str, float]) -> dict:
         now = gap(label, points)
         for name, value in own.items():
             fairer[name] += now < value - 1e-9
+        for version, values in others.items():
+            even[version].append(gap(label, values))
         uneven = max(abs(work / average - 1) for work in totals(label, clinics).values())
         for cap in CAPS:
             if uneven <= cap + 1e-9:
                 fairer["inside", cap] += 1
                 fairer["better", cap] += now < own["district"] - 1e-9
+    if limit == EVEN:
+        return dict(even)
     return {name: fairer[name] / STEPS for name in [*own, *((word, cap) for word in ("inside", "better") for cap in CAPS)]}
 
 
@@ -404,7 +442,7 @@ def check_ranks() -> None:
     """Compare ranks at the main and the strict limit, and save how much the cutting rule matters."""
     tasks = [
         (seed, rule, limit) for limit in (LIMIT, 0.25) for rule in ("last", "any") for seed in range(4)
-    ]
+    ] + [(seed, "last", EVEN) for seed in range(4)]
     with ProcessPoolExecutor() as pool:
         runs = dict(zip(tasks, pool.map(own_recom, tasks)))
     saved = []
@@ -430,6 +468,16 @@ def check_ranks() -> None:
             inside, better = (sum(runs[seed, "last", LIMIT][word, point["cap"]] for seed in range(4)) for word in ("inside", "better"))
             print(f"         By city district, only plans within {point['cap']:.0%}: published {point['rank']:.1%}, separate code {better / inside:.1%}")
             assert abs(better / inside - point["rank"]) <= 0.05, point
+    added = json.loads((ROOT / "results/added_checks.json").read_text(encoding="utf-8"))
+    for version in EVEN_VERSIONS:
+        every = sorted(value for seed in range(4) for value in runs[seed, "last", EVEN][version])
+        mine, theirs = every[len(every) // 2], added["equal_numbers"]["potential"][version]["typical_gap"]
+        print(f"         typical gap when facilities are within {EVEN:.0%}, weights {version}: published {theirs:.1%}, separate code {mine:.1%}")
+        assert abs(mine - theirs) <= 0.03, version
+    for option in strict_options():
+        mine = sum(runs[seed, "last", 0.25][f"{option['moves_allowed']} strict moves"] for seed in range(4)) / 4
+        print(f"         {option['moves_allowed']} strict moves, limit 25%: published {option['less_fair_than_strict']:.1%}, separate code {mine:.1%}")
+        assert abs(mine - option["less_fair_than_strict"]) <= 0.02, option
     text = json.dumps(saved, indent=2) + "\n"
     (ROOT / "results/separate_sampling.json").write_text(text, encoding="utf-8")
     print(f"matches  ranks within 2 points, using {4 * STEPS:,} plans per setting from separate code")
@@ -441,5 +489,6 @@ if __name__ == "__main__":
     check_fixes()
     check_tradeoff()
     check_stress()
+    check_added()
     if "--quick" not in sys.argv:
         check_ranks()

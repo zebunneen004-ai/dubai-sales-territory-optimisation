@@ -12,7 +12,7 @@ HOME_SPACING_KM = 5
 PLAN_NAMES = {
     "district": "By city district",
     "nearest": "Nearest rep",
-    "equal": "Equal clinics",
+    "equal": "Equal facilities",
 }
 
 

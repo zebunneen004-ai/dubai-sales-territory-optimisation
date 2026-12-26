@@ -95,3 +95,16 @@ An AI reviewer that had not written the code looked for faults. What changed is 
 | 47 | A number like 1,5 stops the upload | It could be 1.5 or 15, and the wrong choice turned the answer around |
 | 48 | Harder tests asked for by the reviews are in `review_checks.py` with no pass marks | We had already seen the results, so a pass mark would mean nothing |
 | 49 | Keep the stopping rule, the 85% rule and all pass marks | Changing them after seeing the results is not allowed. We show what other choices would give |
+
+## Fixes and additions after the author's own review
+
+From here on we say "health facilities" for counts that include pharmacies, opticians and hospitals. Older entries above say "clinics" and mean the same thing. The plan called "Equal clinics" is now shown as "Equal facilities". File and column names in `results/` stay as they were.
+
+| # | Decision | Reason |
+|---|---|---|
+| 50 | Locks are chosen before a list is tidied up, and compared with the list as given | A lock is a promise about today's reps. Tidying up a list also moves customers |
+| 51 | If a locked area has two reps or is cut off, the app stops and says what the manager can choose | Any plan we could suggest would move that area. Choosing for them would break the promise |
+| 52 | Only areas that are in the list can be locked | An area that isn't in the list has no rep today |
+| 53 | The main recommendation stays five moves. The 25% options are shown beside it as the manager's choice | The five came from a rule written down first. The other question was asked after we knew the results |
+| 54 | The search for the 25% options also carries the changes that come closest to the rule | Today's plan breaks the rule, so the usual search has no valid plan to start from. The usual search is unchanged |
+| 55 | Lead with "equal numbers aren't enough", and put the 1% and 96% ranks below it | It answers a question managers ask, and it leans less on our choice of workload rule. It is labelled as added after the results |

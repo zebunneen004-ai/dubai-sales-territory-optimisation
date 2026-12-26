@@ -104,7 +104,7 @@ def territory_map(
     label: str,
     reps: list[str] | None = None,
     clinics: dict[int, float] | None = None,
-    words: tuple[str, str] = ("points", "clinics"),
+    words: tuple[str, str] = ("points", "health facilities"),
     totals: dict[int, float] | None = None,
 ) -> str:
     """One map, coloured by how much potential each rep has compared with the average."""
@@ -255,7 +255,7 @@ def _tradeoff(best: pd.DataFrame, simple: pd.DataFrame, stop: int, width: int, r
         for r in rows.itertuples():
             proof = ("proven best" if r.proven else "best found") if name == "best" else "simple fix"
             dots += (
-                f'<g data-tip="{r.moves_allowed} moves, gap {r.gap:.0%}|{proof}, {r.clinics_moved} clinics '
+                f'<g data-tip="{r.moves_allowed} moves, gap {r.gap:.0%}|{proof}, {r.clinics_moved} facilities '
                 f'change rep"><circle class="hit" cx="{across(r.moves_allowed):.1f}" cy="{up(r.gap):.1f}" '
                 f'r="12"/><circle class="dot {name}{"" if name == "simple" or r.proven else " open"}" '
                 f'cx="{across(r.moves_allowed):.1f}" cy="{up(r.gap):.1f}" r="4.5"/></g>'

@@ -166,6 +166,21 @@ def solve_one(city: City, plan: Mapping, most_moves: int, most_clinics: float, s
     return BestPlan(most_moves, best, min(bound, best.gap))
 
 
+def is_possible(city: City, plan: Mapping, most_moves: int, seconds: float) -> bool | None:
+    """Is there any plan at all within this many moves that keeps every rule? None means we ran out of time."""
+    deadline = time.perf_counter() + seconds
+    model = _Model(city, plan, most_moves, float("inf"))
+    for var in (model.top, model.bottom):
+        model.solver.changeColCost(var.index, 0.0)  # any plan will do, so don't look for a fair one
+    while (left := deadline - time.perf_counter()) > 0.1:
+        answer, _ = model.solve(left)
+        if answer is None:
+            return False if model.solver.getModelStatus() == highspy.HighsModelStatus.kInfeasible else None
+        if model.pieces_to_join(answer) == 0:
+            return True
+    return None
+
+
 def tidy(answers: list[BestPlan]) -> list[BestPlan]:
     """More moves can never be worse, and a gap impossible with 5 moves is impossible with 4."""
     tidied = list(answers)

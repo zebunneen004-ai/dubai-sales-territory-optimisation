@@ -3,7 +3,7 @@
 from html import escape
 
 from territory.estimate import VERSIONS
-from territory.facts import LEAD_PLAN, LOOSE, STRICT, largest_swing, percent, rank_of, tradeoff_rows
+from territory.facts import LEAD_PLAN, LOOSE, STRICT, largest_swing, other_versions, percent, rank_of, tradeoff_rows
 from territory.plans import PLAN_NAMES
 from territory.suggest import rep_name
 
@@ -48,9 +48,9 @@ def move_rows(f: dict) -> list[list]:
     return rows
 
 
-MOVE_HEADER = ["Area", "Move", "Points", "Clinics", "When"]
+MOVE_HEADER = ["Area", "Move", "Points", "Facilities", "When"]
 HARD_HEADER = ["Map", "Rule", "Valid plans", "Exact rank", "Sampled rank", "Off by, in points"]
-PLAN_HEADER = ["Plan", "Gap today", "Loose rule", "Strict rule", "Sensible stop", "Gap after", "Clinics moved"]
+PLAN_HEADER = ["Plan", "Gap today", "Loose rule", "Strict rule", "Sensible stop", "Gap after", "Facilities moved"]
 
 
 def marked_rank(f: dict, plan: str, limit: float) -> str:
@@ -174,6 +174,26 @@ def check_rows(f: dict) -> list[list]:
     ]
 
 
+OPTION_HEADER = ["Choice", "Areas moved", "Facilities moved", "Gap after", "Furthest rep from average", "Cut with other weights",
+                 "Less fair than, strict plans", "How sure"]
+
+
+def option_rows(f: dict) -> list[list]:
+    """The recommended moves beside the ones that keep every rep within 25%. Added after the results."""
+    rows = [
+        ["Leave it as it is", 0, 0, f"{f['gap']:.0%}", f"{f['furthest']:.0%}", "", f"{percent(f['strict'])} *", ""],
+        [f"Fewest moves (within {LOOSE:.0%})", len(f["moves"]), f["clinics_moved"], f"{f['after_gap']:.0%}", f"{f['furthest_after']:.0%}",
+         f"{f['least_cut']:.0%} to {f['most_cut']:.0%}", f"{percent(f['five_strict'])} *", "proven best" if f["proven"] else "best found"],
+    ]
+    for option in f["strict_option"]["options"]:
+        cuts = other_versions(option["cut"])
+        rows.append(
+            [f"Even workloads (within {STRICT:.0%})", option["areas_moved"], option["clinics_moved"], f"{option['gap']:.0%}",
+             f"{option['furthest_from_average_clinics']:.0%}", f"{min(cuts):.0%} to {max(cuts):.0%}",
+             percent(option["less_fair_than_strict"]), "proven best" if option["proven"] else "best found"])
+    return rows
+
+
 def simple_fix_rows(f: dict) -> list[list]:
     """Every result of the simple-fix test, not only the best case."""
     tested = {
@@ -207,7 +227,7 @@ def tradeoff_table(f: dict) -> list[list]:
 
 
 STRESS_HEADER = ["If our estimates are wrong by", "Today, typical", "Today, bad case", "After, typical", "After, bad case"]
-KINDS = {"separate": "each clinic on its own", "district": "whole districts", "type": "whole clinic types"}
+KINDS = {"separate": "each facility on its own", "district": "whole districts", "type": "whole facility types"}
 
 
 def stress_rows(f: dict) -> list[list]:
@@ -274,7 +294,7 @@ def event_rows(f: dict) -> list[list]:
 
 
 def clinic_limit_rows(f: dict) -> list[list]:
-    """The best plan when only so many clinics may change rep."""
+    """The best plan when only so many facilities may change rep."""
     limited = f["tradeoff"].query("clinic_limit != ''")
     return [
         [PLAN_NAMES[row.plan], row.clinic_limit, f"{row.gap:.0%}", row.areas_moved, row.clinics_moved,

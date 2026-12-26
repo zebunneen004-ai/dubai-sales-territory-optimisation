@@ -22,6 +22,7 @@ from territory.tables import (
     EVENT_HEADER,
     HARD_HEADER,
     MOVE_HEADER,
+    OPTION_HEADER,
     PLAN_HEADER,
     RANDOM_HEADER,
     STRESS_HEADER,
@@ -35,6 +36,7 @@ from territory.tables import (
     limit_rows,
     markdown_table,
     move_rows,
+    option_rows,
     other_weight_rows,
     plan_rows,
     random_map_rows,
@@ -111,9 +113,9 @@ def lean(f: dict) -> str:
 
 
 def rep_changes(f: dict) -> str:
-    """How many clinics each rep gains or loses. Reps with no change are left out."""
+    """How many facilities each rep gains or loses. Reps with no change are left out."""
     changed = [rep for rep in f["clinics"] if f["clinics"][rep] != f["clinics_after"][rep]]
-    parts = [f"{rep_name(rep)} goes from {f['clinics'][rep]:,.0f} clinics to {f['clinics_after'][rep]:,.0f}"
+    parts = [f"{rep_name(rep)} goes from {f['clinics'][rep]:,.0f} facilities to {f['clinics_after'][rep]:,.0f}"
              for rep in sorted(changed, key=lambda rep: f["clinics"][rep] - f["clinics_after"][rep])]
     return " and ".join(parts) + "."
 
@@ -127,20 +129,72 @@ def why_stop(f: dict) -> str:
     return (
         f"We wrote a rule down first: stop when one more move would remove less than 5% of today's gap. {sure} "
         f"The rule looks only one move ahead. Going to {count_word(STOP_LOOK_AHEAD)} moves would cut the gap to {more['gap']:.0%}, "
-        f"for {more['clinics_moved'] - stop['clinics_moved']} more clinics."
+        f"for {more['clinics_moved'] - stop['clinics_moved']} more facilities."
     )
 
 
 def fewer_clinics(f: dict) -> str:
     option = f["fewer_clinics"]
-    return (f"By smallest change we mean the fewest areas. If you would rather move fewer clinics, {count_word(option['areas_moved'])} "
-            f"areas with {option['clinics_moved']} clinics bring the gap to {option['gap']:.0%}, almost the same as {f['after_gap']:.0%}.")
+    return (f"By smallest change we mean the fewest areas. If you would rather move fewer facilities, {count_word(option['areas_moved'])} "
+            f"areas with {option['clinics_moved']} facilities bring the gap to {option['gap']:.0%}, almost the same as {f['after_gap']:.0%}.")
 
 
 def strict_note(f: dict) -> str:
     alike = f["reviews"]["rank_by_unevenness"]["as_uneven_as_this_plan"]
-    return (f"One rep has {f['furthest']:.0%} more clinics than average, so the {percent(f['strict'])} compares it with a group it "
+    return (f"One rep has {f['furthest']:.0%} more facilities than average, so the {percent(f['strict'])} compares it with a group it "
             f"could never be in. Among sampled plans about as uneven as itself, {percent(alike['rank'])} are fairer.")
+
+
+def assumptions(whose: str = "my") -> str:
+    """Said near the top of everything we publish."""
+    return (f"There is no staff data, so the real size of each facility is not known. Potential comes from the type of facility and size "
+            f"weights that are {whose} assumptions. It is not sales.")
+
+
+def across_the_team(f: dict) -> str:
+    """The cut is about the highest and lowest rep, and those are not the same two reps before and after."""
+    high, low = f["after_richest"], f["after_poorest"]
+    return (f"The gap is between the highest and lowest rep in the whole team. Today that is {rep_name(f['richest'])} and "
+            f"{rep_name(f['poorest'])}. After the moves it is {rep_name(high)} with {f['after_totals'][high]:.0f} points and "
+            f"{rep_name(low)} with {f['after_totals'][low]:.0f}.")
+
+
+def equal_numbers(f: dict) -> str:
+    e = f["even"]
+    return (f"Give six reps about the same number of health facilities, each within {e['limit']:.0%} of the average. The typical plan "
+            f"we sampled then has a gap of {e['number_gap']:.0%} in the number of facilities, but {e['potential_gap']:.0%} in potential. "
+            f"With the other weights we tried, the gap in potential is {e['least']:.0%} to {e['most']:.0%}.")
+
+
+SAMPLE_LEANS = ("The sampling leans towards some plans, mostly ones with compact territories. So \"typical\" means typical of the plans "
+                "this method draws, not of all possible plans.")
+
+
+def strict_choice(f: dict) -> str:
+    """What it takes to keep every rep within 25%, as a choice and not as a replacement for the recommendation."""
+    found, count = f["strict_option"], len(f["moves"])
+    first, second = found["options"]
+    fewer = found["one_move_fewer"]
+    assert fewer["possible"] is False and first["moves_allowed"] == fewer["moves"] + 1  # so "at least" is proven
+    same = {f"{area}>{rep}" for area, rep in f["moves"]} <= set(first["moves"].split("; "))
+    extra = f"They are the {count_word(count)} moves above plus {count_word(first['areas_moved'] - count)} more. " if same else ""
+    proven = [option["proven"] for option in (first, second)]
+    sure = "Both are proven to be the fairest for that many moves." if all(proven) else \
+        "Neither is proven to be the best for that many moves." if not any(proven) else \
+        f"Only the {count_word((first if proven[0] else second)['areas_moved'])}-move plan is proven to be the fairest for that many moves."
+    return (
+        f"The {count_word(count)} moves leave {rep_name(f['furthest_after_rep'])} with {f['furthest_after']:.0%} more facilities than average. "
+        f"If every rep must be within {found['limit']:.0%}, it takes at least {count_word(first['moves_allowed'])} moves. "
+        f"The solver showed that {count_word(fewer['moves'])} can't do it. "
+        f"The best {count_word(first['areas_moved'])} moves we found give {first['clinics_moved']} facilities a new rep and leave a gap of "
+        f"{first['gap']:.1%}. {extra}With {count_word(second['areas_moved'])} moves and {second['clinics_moved']} facilities the gap is {second['gap']:.1%}. {sure}"
+    )
+
+
+def strict_rank(f: dict) -> str:
+    first, second = f["strict_option"]["options"]
+    return (f"Among the plans we sampled that keep every rep within {STRICT:.0%}, the {count_word(first['areas_moved'])}-move plan is less fair than "
+            f"{percent(first['less_fair_than_strict'])} and the {count_word(second['areas_moved'])}-move plan than {percent(second['less_fair_than_strict'])}.")
 
 
 def page_body(f: dict) -> str:
@@ -167,10 +221,11 @@ def page_body(f: dict) -> str:
     curve, together = f["reviews"]["rank_by_unevenness"]["curve"], h["together"]
     one_case = f["simple_test"]["per_plan"]["nearest"]["3 moves"]
     return f"""
-<span class="badge">Real Dubai clinics and communities. Fictional company. Estimated potential.</span>
-<h1>One rep has {f['times']:.1f} times the potential of another. {number.capitalize()} moves cut that gap by {f['cut']:.0%}.</h1>
+<span class="badge">Real Dubai health facilities and communities. Fictional company. Estimated potential.</span>
+<h1>One rep has {f['times']:.1f} times the potential of another. {number.capitalize()} moves cut the gap between the team's highest and lowest rep by {f['cut']:.0%}.</h1>
 <p class="lead">A company splits Dubai between six sales reps, one group of city districts each.
 {rich} gets the most to sell to and {poor} the least.</p>
+<p><strong>Read this first.</strong> {assumptions()} "Health facilities" means everything with a licence: clinics, pharmacies, opticians, laboratories, hospitals and more.</p>
 
 <div class="two">
 <figure class="card"><h3>Now</h3>
@@ -186,39 +241,56 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 
 <h2>The {number} moves</h2>
 {html_table(MOVE_HEADER, move_rows(f), {2, 3})}
-<p>{moves_sentence(f)} {f['clinics_moved']} clinics get a new rep, {f['clinics_moved'] / f['data']['placed']:.0%} of the total. {rep_changes(f)}</p>
-<p>These moves depend on our estimates. With the other clinic weights we tried, the same moves cut the gap by {f['least_cut']:.0%} to {f['most_cut']:.0%}.</p>
+<p>{moves_sentence(f)} {f['clinics_moved']} health facilities get a new rep, {f['clinics_moved'] / f['data']['placed']:.0%} of the total. {rep_changes(f)}</p>
+<p>{across_the_team(f)}</p>
+<p>These moves depend on our estimates. With the other facility weights we tried, the same moves cut the gap by {f['least_cut']:.0%} to {f['most_cut']:.0%}.</p>
 
 <h2>What each extra move buys</h2>
 {tradeoff_chart(best, simple, len(f['moves']))}
 <p>{why_stop(f)}</p>
 <p>{fewer_clinics(f)}</p>
-<p class="soft">The simple fix means making the single best move, again and again. At {number} moves ours leaves a gap {f['better_at_stop']:.0%} smaller. "Proven" means proven under our weights, with every territory in one piece and every rep within 85% of the average number of clinics.</p>
+<p class="soft">The simple fix means making the single best move, again and again. At {number} moves ours leaves a gap {f['better_at_stop']:.0%} smaller. "Proven" means proven under our weights, with every territory in one piece and every rep within 85% of the average number of facilities.</p>
 
-<h2>Is this plan unfair? It depends on what you would accept</h2>
+<h2>Your choice: fewest moves, or even workloads</h2>
+<p class="soft">Added after the results were known, so it has no pass mark. The recommendation above has not changed.</p>
+<p>{strict_choice(f)}</p>
+{html_table(OPTION_HEADER, option_rows(f), {1, 2, 3, 4, 5, 6})}
+<p class="soft">* This plan breaks the 25% rule itself, so it could never be in that group.</p>
+<p>{strict_rank(f)} So the choice is yours. Fewest moves disturbs the fewest areas. Even workloads costs more moves and keeps every rep within 25% of the average number of facilities.</p>
+
+<h2>Is this plan unfair?</h2>
+<h3>Equal numbers aren't enough</h3>
+<div class="two">
+<div class="card"><h3>Typical gap in the number of facilities</h3><div class="big">{f['even']['number_gap']:.0%}</div></div>
+<div class="card"><h3>Typical gap in potential, same plans</h3><div class="big">{f['even']['potential_gap']:.0%}</div></div>
+</div>
+<p>{equal_numbers(f)} <strong>So counting facilities doesn't tell you if a split is fair.</strong> Some areas hold bigger facilities than others.</p>
+<p class="soft">Added after the results were known, so it has no pass mark. It uses {f['even']['plans']:,} plans we had already sampled. {SAMPLE_LEANS}</p>
+
+<h3>How this plan ranks depends on what you would accept</h3>
 <p>A gap means little by itself, because the city is uneven. So we drew 200,000 other ways to split Dubai under each of two rules, and looked at where this plan falls.</p>
 <div class="two">
 <figure class="card"><h3>Loose rule: uneven workloads are fine</h3>
 <div class="big">{percent(f['loose'])}</div>
-<p>This plan is less fair than {percent(f['loose'])} of the plans we sampled. Those plans let a rep have up to 85% more or fewer clinics than average.</p>
+<p>This plan is less fair than {percent(f['loose'])} of the plans we sampled. Those plans let a rep have up to 85% more or fewer facilities than average.</p>
 {histogram(bins[bins['limit'] == LOOSE], markers, 'Gaps of plans sampled under the loose rule')}
 </figure>
-<figure class="card"><h3>Strict rule: clinics must be shared evenly</h3>
+<figure class="card"><h3>Strict rule: facilities must be shared evenly</h3>
 <div class="big">{percent(f['strict'])}</div>
-<p>This plan is less fair than {percent(f['strict'])} of the plans we sampled. Those plans keep every rep within 25% of the average number of clinics.</p>
+<p>This plan is less fair than {percent(f['strict'])} of the plans we sampled. Those plans keep every rep within 25% of the average number of facilities.</p>
 {histogram(bins[bins['limit'] == STRICT], markers, 'Gaps of plans sampled under the strict rule')}
 </figure>
 </div>
 <p><strong>Don't quote either number alone.</strong></p>
 <ul>
-<li><strong>The loose rule flatters the plan.</strong> {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of those sampled plans share out the clinics even less evenly than this one does. Count only those within {curve[2]['cap']:.0%} of the average and {percent(f['loose'])} becomes {percent(curve[2]['rank'])}. Within {curve[-1]['cap']:.0%}, it becomes {percent(curve[-1]['rank'])}.</li>
+<li><strong>The loose rule flatters the plan.</strong> {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of those sampled plans share out the facilities even less evenly than this one does. Count only those within {curve[2]['cap']:.0%} of the average and {percent(f['loose'])} becomes {percent(curve[2]['rank'])}. Within {curve[-1]['cap']:.0%}, it becomes {percent(curve[-1]['rank'])}.</li>
 <li><strong>The plan breaks the strict rule.</strong> {strict_note(f)} After the moves, {rep_name(f['furthest_after_rep'])} is still {f['furthest_after']:.0%} away from the average.</li>
-<li><strong>The estimates matter.</strong> If large clinics count for much more than small ones, {percent(f['strict'])} becomes {percent(f['strict_bigger_gap'])}.</li>
+<li><strong>The estimates matter.</strong> If large facilities count for much more than small ones, {percent(f['strict'])} becomes {percent(f['strict_bigger_gap'])}.</li>
 </ul>
 <p>We had planned to use the strict rule. We had also written down that we would loosen it for everyone until all three everyday plans fit, and that gave 85%.</p>
 
 <h2>Does it still help if our estimates are wrong?</h2>
-<p><strong>Mostly yes.</strong> We made up 1,000 versions of the truth for each of nine settings, with random errors of 10% to 30% for single clinics, whole districts or whole clinic types. The moves made this plan fairer in at least {h['fairer']} of them, and {h['every_plan']} across all three everyday plans. These are shares of made-up cases, not the chance that it works for you.</p>
+<p><strong>Mostly yes.</strong> We made up 1,000 versions of the truth for each of nine settings, with random errors of 10% to 30% for single facilities, whole districts or whole facility types. The moves made this plan fairer in at least {h['fairer']} of them, and {h['every_plan']} across all three everyday plans. These are shares of made-up cases, not the chance that it works for you.</p>
 <p>The benefit can shrink a lot. In the worst setting the typical gap fell from {h['worst_today']} to {h['worst_typical']}, and 1 case in 10 was still above {h['worst_after']}. With all three kinds of error at once, the moves helped in {together[0.3]['fairer_than_today']:.0%} of cases at 30% and {together[0.5]['fairer_than_today']:.0%} at 50%, where the typical cut was {together[0.5]['typical_cut']:.0%}.</p>
 <p>Changes in the team matter more than errors. If {h['leaver'].replace(' leaves', '')} leaves and the neighbours share the areas, the gap goes to {h['leaves_after']:.0%}, with or without these moves. Plan again when a rep leaves or joins.</p>
 <p>We also looked for a "safer" plan, chosen for its bad cases. It turned out to be the same plan, so there is nothing to trade off.</p>
@@ -229,23 +301,23 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 
 <h2>What is real and what is not</h2>
 <div class="three">
-<div class="card"><h3>Real</h3><p>{f['data']['active_clinics']:,} licensed clinics and {f['data']['communities']} community shapes from Dubai's open data. We placed {f['data']['placed_share']:.1%} of the clinics.</p></div>
-<div class="card"><h3>Estimated</h3><p>Potential. We gave each type of clinic a weight, from 0.5 for a school nurse's room to 120 for a large hospital. These are assumptions, not sales.</p></div>
+<div class="card"><h3>Real</h3><p>{f['data']['active_clinics']:,} licensed facilities and {f['data']['communities']} community shapes from Dubai's open data. We placed {f['data']['placed_share']:.1%} of the facilities.</p></div>
+<div class="card"><h3>Estimated</h3><p>Potential. We gave each type of facility a weight, from 0.5 for a school nurse's room to 120 for a large hospital. These are assumptions, not sales.</p></div>
 <div class="card"><h3>Made up</h3><p>The company, its six reps, where they live and all three plans.</p></div>
 </div>
 
 <h2>What this cannot tell you</h2>
 <ul>
 <li><strong>That a fairer plan earns more.</strong> It shows a plan is fairer, nothing else.</li>
-<li><strong>What each clinic buys.</strong> Two clinics of the same type can be very different sizes.</li>
+<li><strong>What each facility buys.</strong> Two facilities of the same type can be very different sizes.</li>
 <li><strong>How it ranks among all possible plans.</strong> Our method draws some kinds of plan more often than others. On small maps that moved a rank by up to {worst_loose:.0f} points under the loose rule and {worst_strict:.0f} under the strict one. We can't correct for it on a map the size of Dubai.</li>
-<li><strong>The full list of licensed clinics.</strong> Another {extra:,} have a status we could not find a definition for. They are probably licensed too.</li>
+<li><strong>The full list of licensed facilities.</strong> Another {extra:,} have a status we could not find a definition for. They are probably licensed too.</li>
 </ul>
 
 <h2>The details</h2>
 <details><summary>How it works, in plain words</summary>
 <ol>
-<li>Give each community a potential score from the clinics in it.</li>
+<li>Give each community a potential score from the facilities in it.</li>
 <li>Add up each rep's score. The gap is richest minus poorest, divided by the average.</li>
 <li>Make another plan: join two neighbouring territories, then split them again at random. Every territory must stay in one piece and inside the workload rule. Repeat 200,000 times.</li>
 <li>Count how many of those plans have a smaller gap than ours.</li>
@@ -254,10 +326,10 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 <p>The sampling method (ReCom, a Markov chain) is used to check whether election maps are fair. I haven't seen it done for sales territories.</p>
 </details>
 <details><summary>Every number of moves, one by one</summary>
-{html_table(["Moves", "Best gap", "How sure", "Simple fix", "Clinics moved", "Average distance"], tradeoff_table(f), {0, 1, 3, 4, 5})}
-<p class="soft">Distance is a straight line from each rep's made-up home to their clinics. It is shown so you can see the cost, and is not part of the score.</p>
-<h3>If only so many clinics may change rep</h3>
-{html_table(["Plan", "Most clinics", "Gap after", "Areas moved", "Clinics moved", "How sure"], clinic_limit_rows(f), {1, 2, 3, 4})}
+{html_table(["Moves", "Best gap", "How sure", "Simple fix", "Facilities moved", "Average distance"], tradeoff_table(f), {0, 1, 3, 4, 5})}
+<p class="soft">Distance is a straight line from each rep's made-up home to their facilities. It is shown so you can see the cost, and is not part of the score.</p>
+<h3>If only so many facilities may change rep</h3>
+{html_table(["Plan", "Most facilities", "Gap after", "Areas moved", "Facilities moved", "How sure"], clinic_limit_rows(f), {1, 2, 3, 4})}
 </details>
 <details><summary>Do the moves still help with other estimates?</summary>
 {html_table(["Estimate", "Gap before", "Gap after", "Cut"], other_weight_rows(f), {1, 2, 3})}
@@ -299,7 +371,7 @@ Thick outlines mark the areas that moved. Desert areas and Hatta are outside the
 <p>We wrote the sampling a second time from scratch. It matched all six headline ranks, with a largest difference of {f['separate_difference'] * 100:.1f} points.</p>
 <p>It also showed that a small technical choice, which link to cut when splitting a territory, moves Nearest rep from {nearest['separate_code']:.0%} to {nearest['other_rule']:.0%}. Both choices are reasonable. So treat ranks in the middle of the range as rough. For By city district the same choice moves the rank by {abs(lead['separate_code'] - lead['other_rule']) * 100:.1f} points.</p>
 </details>
-<p class="soft">Clinics: Dubai Health Authority. Communities: Dubai Municipality. Both from Dubai's open data site, files dated February and November 2026.</p>
+<p class="soft">Facilities: Dubai Health Authority. Communities: Dubai Municipality. Both from Dubai's open data site, files dated February and November 2026.</p>
 """
 
 
@@ -308,26 +380,30 @@ def memo_text(f: dict) -> str:
     rich, poor = rep_name(f["richest"]), rep_name(f["poorest"])
     return f"""# Memo: Dubai sales territories
 
-*Fictional company. Real clinics and communities. Potential is an estimate in points, not money.*
+*Fictional company. Real health facilities (clinics, pharmacies, opticians, hospitals and more) and communities. {assumptions("our own")}*
 
 **Recommendation: move {count_word(len(f['moves']))} areas.** {rich} has {f['times']:.1f} times the potential of {poor}: {f['totals'][f['richest']]:.0f} points against {f['totals'][f['poorest']]:.0f}. An even share would be 167.
 
 {markdown_table(MOVE_HEADER, move_rows(f), {2, 3})}
 
-**What you get.** The gap falls by {f['cut']:.0%}. The richest territory would have {f['after_times']:.1f} times the potential of the poorest. With the other estimates we tried, the same moves cut the gap by {f['least_cut']:.0%} to {f['most_cut']:.0%}.
+**What you get.** The gap between the team's highest and lowest rep falls by {f['cut']:.0%}, from {f['gap']:.0%} of an even share to {f['after_gap']:.0%}. {across_the_team(f).split('. ', 1)[1]} The richest territory would have {f['after_times']:.1f} times the potential of the poorest. With the other estimates we tried, the same moves cut the gap by {f['least_cut']:.0%} to {f['most_cut']:.0%}.
 
-**What it costs.** {f['clinics_moved']} clinics get a new rep, {f['clinics_moved'] / f['data']['placed']:.0%} of the total. {rep_changes(f)} The average distance from a rep's home to a clinic goes from {f['km_before']:.1f} to {f['km_after']:.1f} km.
+**What it costs.** {f['clinics_moved']} health facilities get a new rep, {f['clinics_moved'] / f['data']['placed']:.0%} of the total. {rep_changes(f)} The average distance from a rep's home to a facility goes from {f['km_before']:.1f} to {f['km_after']:.1f} km.
 
 **Why stop there.** {why_stop(f)}
 
 **A lighter option.** {fewer_clinics(f)}
 
+**Or choose even workloads.** {strict_choice(f)} {strict_rank(f)} (Added after the results were known.)
+
 **Does it hold up?** We made our estimates wrong by 10% to 30% at random. The moves still made this plan fairer in at least {h['fairer']} of the made-up cases, and {h['every_plan']} across all three plans we tried. With every kind of error at once, at 50%, it was {h['together'][0.5]['fairer_than_today']:.0%}. If a rep leaves or joins, plan again.
 
-**Is today's plan unusual?** It depends on what you would accept.
+**Is today's plan unfair?** Equal numbers aren't enough to tell. {equal_numbers(f)} (Added after the results were known. {SAMPLE_LEANS})
+
+How today's plan ranks depends on what you would accept.
 
 - If uneven workloads are fine (up to 85% from average), it is less fair than only {percent(f['loose'])} of the plans we sampled.
-- If every rep should be within 25% of the average number of clinics, it is less fair than {percent(f['strict'])} of them. Today's plan breaks that rule, so it could never be in that group. After these moves it would still break it: {rep_name(f['furthest_after_rep'])} would be {f['furthest_after']:.0%} away from the average.
+- If every rep should be within 25% of the average number of facilities, it is less fair than {percent(f['strict'])} of them. Today's plan breaks that rule, so it could never be in that group. After these moves it would still break it: {rep_name(f['furthest_after_rep'])} would be {f['furthest_after']:.0%} away from the average.
 
 **Before you decide**
 
@@ -350,7 +426,9 @@ def results_text(f: dict) -> str:
     return f"""# Results
 
 Written by `python -m territory.report` from the files in `results/`. The pass marks are in `test_plan.md` and were committed first.
-Real clinics and communities. Estimated potential. Made-up company. Loose rule: 85%. Strict rule: 25%.
+Real health facilities and communities. Estimated potential. Made-up company. Loose rule: 85%. Strict rule: 25%.
+
+{assumptions()} "Health facilities" means everything with a licence: clinics, pharmacies, opticians, laboratories, hospitals and more.
 
 ## Every check
 
@@ -368,6 +446,10 @@ Then we made random 12-area maps with uneven work, each with a plan picked at ra
 
 {lean(f)} So a rank compares a plan with the plans this method draws, not with all valid plans.
 
+## Equal numbers aren't enough
+
+Added after the results were known, so it has no pass mark. {equal_numbers(f)} The side check where every facility counts the same is left out, because there potential is the number of facilities. {SAMPLE_LEANS}
+
 ## Stage 1: how each plan ranks
 
 Six reps. The two rule columns give the share of sampled plans with a smaller gap. * The plan itself breaks that rule.
@@ -375,7 +457,7 @@ Six reps. The two rule columns give the share of sampled plans with a smaller ga
 {markdown_table(PLAN_HEADER, plan_rows(f), {1, 2, 3, 4, 5, 6})}
 
 - The rank depends mostly on how uneven a workload you would accept. That is the main finding.
-- The loose rule was fixed in writing before any ranking. It is generous: {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of the plans sampled under it share out clinics less evenly than By city district. Counting only the more even ones changes the rank a lot (added after a review):
+- The loose rule was fixed in writing before any ranking. It is generous: {f['checks']['sampled_plans_with_more_uneven_work']:.0%} of the plans sampled under it share out facilities less evenly than By city district. Counting only the more even ones changes the rank a lot (added after a review):
 
 {markdown_table(CURVE_HEADER, curve_rows(f), {1, 2})}
 
@@ -394,7 +476,7 @@ For two of the three plans both ways gave the same moves. For Nearest rep with t
 
 ## Stage 2: the best plan for each number of moves
 
-{markdown_table(["Moves", "Best gap", "How sure", "Simple fix", "Clinics moved", "Average distance"], tradeoff_table(f), {0, 1, 3, 4, 5})}
+{markdown_table(["Moves", "Best gap", "How sure", "Simple fix", "Facilities moved", "Average distance"], tradeoff_table(f), {0, 1, 3, 4, 5})}
 
 This is By city district. All three plans are in `results/tradeoff.csv`.
 
@@ -404,15 +486,25 @@ This is By city district. All three plans are in `results/tradeoff.csv`.
 - To check our stopping point we gave the solver up to {longer['seconds_allowed'] // 60} minutes on {count_word(longer['moves'])} moves. Going on would need a gap of {longer['gap_needed_to_continue']:.1%} or less. The solver showed that nothing below {longer['lowest_possible']:.1%} is possible{', so the stopping point is proven' if longer['stopping_point_proven'] else ', so the stopping point is not proven'}. {why_stop(f).split('. ', 2)[2]}
 - {best['answers_proven']} of {best['answers']} answers are proven best. The rest ran out of the {best['seconds_allowed']} seconds we allowed.
 
+### If every rep must be within 25% of the average number of facilities
+
+Added after the results were known, so it has no pass mark. The recommendation has not changed.
+
+{strict_choice(f)} The solver had up to {f['strict_option']['seconds_allowed'] // 60} minutes for each. It ruled out gaps below {f['strict_option']['options'][0]['lowest_possible']:.0%} for {count_word(f['strict_option']['options'][0]['moves_allowed'])} moves and below {f['strict_option']['options'][1]['lowest_possible']:.0%} for {count_word(f['strict_option']['options'][1]['moves_allowed'])}.
+
+{markdown_table(OPTION_HEADER, option_rows(f), {1, 2, 3, 4, 5, 6})}
+
+\\* This plan breaks the 25% rule itself. {strict_rank(f)} Everything is in `results/added_checks.json`.
+
 ### The recommended moves under other estimates
 
 {markdown_table(["Estimate", "Gap before", "Gap after", "Cut"], other_weight_rows(f), {1, 2, 3})}
 
-With these estimates the moves cut the gap for By city district and Nearest rep every time. **For Equal clinics they fail under {count_word(len(worse))} of them, and make the plan less fair:** {failures}. All of it is in `results/fix_other_weights.csv`.
+With these estimates the moves cut the gap for By city district and Nearest rep every time. **For Equal facilities they fail under {count_word(len(worse))} of them, and make the plan less fair:** {failures}. All of it is in `results/fix_other_weights.csv`.
 
-### If only so many clinics may change rep
+### If only so many facilities may change rep
 
-{markdown_table(["Plan", "Most clinics", "Gap after", "Areas moved", "Clinics moved", "How sure"], clinic_limit_rows(f), {1, 2, 3, 4})}
+{markdown_table(["Plan", "Most facilities", "Gap after", "Areas moved", "Facilities moved", "How sure"], clinic_limit_rows(f), {1, 2, 3, 4})}
 
 ## Stage 3: does it hold up?
 
