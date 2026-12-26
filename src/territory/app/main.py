@@ -422,9 +422,9 @@ def show(study: Study, case: Case, locked: frozenset | None = None, uploaded=Non
 
 
 def main() -> None:
-    st.set_page_config("Territory fairness", layout="wide")
+    st.set_page_config("Dubai Sales Territory Optimisation", layout="wide")
     study = _study()
-    st.markdown("**Territory Fairness** checks if sales territories are fair, and finds the few moves that fix them.")
+    st.markdown("**Dubai Sales Territory Optimisation** checks if sales territories are fair, and finds the few moves that fix them.")
     source = st.segmented_control("Start with", [EXAMPLE, OWN], default=EXAMPLE, required=True)
     if source == EXAMPLE:
         show(study, example_case(study))

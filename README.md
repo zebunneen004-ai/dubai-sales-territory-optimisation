@@ -1,10 +1,10 @@
-# Dubai Territory Fairness
+# Dubai Sales Territory Optimisation
 
 **A company splits a city between its sales reps. Is the split fair, and what is the smallest change that would fix it?**
 
-### [Open the live demo](https://zebunneen004-ai.github.io/dubai-territory-fairness/app.html) · [Results](https://zebunneen004-ai.github.io/dubai-territory-fairness/) · [One-page memo](docs/memo.md) · [Install the full app](#install-the-full-app)
+### [Open the live demo](https://zebunneen004-ai.github.io/dubai-sales-territory-optimisation/app.html) · [Results](https://zebunneen004-ai.github.io/dubai-sales-territory-optimisation/) · [One-page memo](docs/memo.md) · [Install the full app](#install-the-full-app)
 
-[![tests](https://github.com/zebunneen004-ai/dubai-territory-fairness/actions/workflows/tests.yml/badge.svg)](https://github.com/zebunneen004-ai/dubai-territory-fairness/actions/workflows/tests.yml) Python 3.12 and 3.13, Windows and Linux. Nothing to install for the demo.
+[![tests](https://github.com/zebunneen004-ai/dubai-sales-territory-optimisation/actions/workflows/tests.yml/badge.svg)](https://github.com/zebunneen004-ai/dubai-sales-territory-optimisation/actions/workflows/tests.yml) Python 3.12 and 3.13, Windows and Linux. Nothing to install for the demo.
 
 **Read this first.** There is no staff data, so the real size of each facility is not known. Potential comes from the type of facility and size weights that are my assumptions. It is not sales.
 
@@ -96,8 +96,8 @@ The live demo shows the ready example. The full app also loads your own list. Yo
 **Windows (PowerShell)**
 
 ```powershell
-git clone https://github.com/zebunneen004-ai/dubai-territory-fairness.git
-cd dubai-territory-fairness
+git clone https://github.com/zebunneen004-ai/dubai-sales-territory-optimisation.git
+cd dubai-sales-territory-optimisation
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e .
 .\.venv\Scripts\python -m territory.app
@@ -106,8 +106,8 @@ python -m venv .venv
 **Linux**
 
 ```bash
-git clone https://github.com/zebunneen004-ai/dubai-territory-fairness.git
-cd dubai-territory-fairness
+git clone https://github.com/zebunneen004-ai/dubai-sales-territory-optimisation.git
+cd dubai-sales-territory-optimisation
 python3 -m venv .venv
 .venv/bin/python -m pip install -e .
 .venv/bin/python -m territory.app
@@ -147,7 +147,7 @@ The last command rebuilds everything from the counts and map shapes in `data/stu
 
 | If you have | Read |
 |---|---|
-| **5 minutes** | The [live demo](https://zebunneen004-ai.github.io/dubai-territory-fairness/app.html), then the [memo](docs/memo.md) |
+| **5 minutes** | The [live demo](https://zebunneen004-ai.github.io/dubai-sales-territory-optimisation/app.html), then the [memo](docs/memo.md) |
 | **30 minutes** | The [results](docs/results.md), the [limits](docs/limits.md) and the [data report](docs/data_report.md) |
 | **Code to review** | [`optimise.py`](src/territory/optimise.py), [`sample.py`](src/territory/sample.py), [`sql/`](sql) and [`tests/`](tests) |
 
