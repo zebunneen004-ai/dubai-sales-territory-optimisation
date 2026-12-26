@@ -2,7 +2,7 @@
 
 **A company splits a city between its sales reps. Is the split fair, and what is the smallest change that would fix it?**
 
-### [Open the live demo](https://zebunneen004-ai.github.io/dubai-territory-fairness/app.html) · [Results](https://zebunneen004-ai.github.io/dubai-territory-fairness/) · [One-page memo](docs/memo.md) · [Run the full app](#run-the-full-app)
+### [Open the live demo](https://zebunneen004-ai.github.io/dubai-territory-fairness/app.html) · [Results](https://zebunneen004-ai.github.io/dubai-territory-fairness/) · [One-page memo](docs/memo.md) · [Install the full app](#install-the-full-app)
 
 [![tests](https://github.com/zebunneen004-ai/dubai-territory-fairness/actions/workflows/tests.yml/badge.svg)](https://github.com/zebunneen004-ai/dubai-territory-fairness/actions/workflows/tests.yml) Python 3.12 and 3.13, Windows and Linux. Nothing to install for the demo.
 
@@ -89,7 +89,7 @@ flowchart TB
 
 **How the tests were run.** The [pass marks](docs/test_plan.md) were written before the results, except where a result says it was added after. Plan and results came from the same project, and nobody outside it has reviewed them.
 
-## Run the full app
+## Install the full app
 
 The live demo shows the ready example. The full app also loads your own list. You need Python 3.12 or later and Git.
 
