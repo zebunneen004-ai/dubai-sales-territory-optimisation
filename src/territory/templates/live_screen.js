@@ -64,13 +64,15 @@ function map(place, plan, marks) {
   );
 }
 
-function headline(now, then, moved) {
+function today(now) {
   const rich = now.indexOf(Math.max(...now)), poor = now.indexOf(Math.min(...now));
-  const first = data.reps[rich] + " has " + (now[rich] / now[poor]).toFixed(1) + " times the potential of " + data.reps[poor] + ".";
-  if (!moved.length) return first;
+  return data.reps[rich] + " has " + (now[rich] / now[poor]).toFixed(1) + " times the potential of " + data.reps[poor] + ".";
+}
+function headline(now, then, moved) {
+  if (!moved.length) return today(now);
   const change = 1 - rules.gap(then) / rules.gap(now), team = "the gap between the team's highest and lowest rep";
   const areas = moved.length === 1 ? "1 area" : moved.length + " areas";
-  return first + " Moving " + areas + (change >= 0 ? " cuts " + team + " by " + percent(change) : " makes " + team + " " + percent(-change) + " bigger") + ".";
+  return "Moving " + areas + (change >= 0 ? " cuts " + team + " by " + percent(change) : " makes " + team + " " + percent(-change) + " bigger") + ".";
 }
 function sure(moved) {
   if (byHand) return ["Your own version", "Nobody has checked if a better one exists."];
@@ -129,6 +131,7 @@ function show() {
   slider.value = chosen;
   byId("count").textContent = byHand ? "your own version" : chosen === data.stop ? chosen + " (recommended)" : chosen;
   byId("headline").textContent = headline(now, then, moved);
+  byId("today").textContent = moved.length ? "Today " + today(now) : "Slide to move some areas and see what changes.";
   byId("gap").textContent = percent(rules.gap(then));
   byId("gapnote").textContent = "It is " + percent(rules.gap(now)) + " today. Smaller is fairer.";
   byId("moved").textContent = number(facilities);

@@ -24,7 +24,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 20px 20px 56px; }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; font-size: 15px; }
 header strong { font-size: 16px; } header nav { display: flex; gap: 18px; } a { color: var(--accent); }
 h1 { font-size: clamp(24px, 3.6vw, 36px); line-height: 1.18; letter-spacing: -.02em; margin: 26px 0 10px; max-width: 24em; min-height: 2.36em; }
-h2 { font-size: 20px; line-height: 1.25; margin: 0 0 8px; } h3 { font-size: 16px; margin: 0 0 8px; }
+.today { font-size: 18px; } h2 { font-size: 20px; line-height: 1.25; margin: 0 0 8px; } h3 { font-size: 16px; margin: 0 0 8px; }
 p { margin: 6px 0; max-width: 46em; } .soft { color: var(--soft); font-size: 14.5px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
 .control { margin: 20px 0 16px; display: grid; gap: 4px; }
@@ -52,7 +52,7 @@ select { width: 100%; } button { cursor: pointer; } button.main { background: va
 #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--plane); padding: 7px 11px; border-radius: 8px; font-size: 14px; line-height: 1.35; opacity: 0; max-width: 240px; z-index: 5; } #tip b { display: block; }
 @media (max-width: 760px) {
   main { padding: 16px 14px 48px; } .figures { grid-template-columns: 1fr 1fr; gap: 10px; } .figures b { font-size: 23px; } .card { padding: 13px; }
-  .two { grid-template-columns: minmax(0, 1fr); } .first { order: -1; } h1 { min-height: 4.72em; margin-top: 18px; } .bars { width: 28%; }
+  .two { grid-template-columns: minmax(0, 1fr); } .first { order: -1; } h1 { min-height: 3.54em; margin-top: 18px; } .bars { width: 28%; }
 }
 </style>
 </head>
@@ -61,6 +61,7 @@ $map_definitions
 <main>
 <header><strong>Dubai Sales Territory Optimisation</strong><nav><a href="index.html">All results</a><a href="https://github.com/zebunneen004-ai/dubai-sales-territory-optimisation">Code</a></nav></header>
 <h1 id="headline" aria-live="polite"></h1>
+<p id="today" class="today"></p>
 <p class="soft">Real Dubai health facilities and communities. The company, its six reps and their plan are made up. <strong>Potential is an estimate</strong> from the type of facility and size weights that are my assumptions. There is no staff data, and it is not sales. All of Dubai is 1,000 points.</p>
 
 <section class="control card">
